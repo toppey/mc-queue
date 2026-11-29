@@ -1077,75 +1077,118 @@
 <div class="modal fade" id="viewProfileModal" tabindex="-1">
   <div class="modal-dialog modal-lg modal-dialog-centered modal-dialog-scrollable">
     <div class="modal-content">
-      <div class="modal-header navy-modal-header d-flex justify-content-between align-items-center flex-wrap gap-2">
-        <h5 class="modal-title fw-bold text-white m-0"><i class="bi bi-person-badge me-2"></i>ประวัติพิธีกร</h5>
-        <div class="d-flex align-items-center gap-2">
-          <div class="position-relative" style="width: 210px;">
-            <div class="input-group input-group-sm">
-              <span class="input-group-text bg-white border-end-0"><i class="bi bi-search text-muted"></i></span>
-              <input type="text" id="vpSearchInput" class="form-control form-control-modern border-start-0 ps-0 bg-white" style="min-height:34px;" placeholder="ค้นหาชื่อ, อายุ, สถานภาพ..." oninput="onVpSearchInput()" autocomplete="off">
-            </div>
-            <div id="vpSearchResults" class="list-group position-absolute w-100 shadow d-none mt-1 text-dark" style="z-index: 1060; max-height: 260px; overflow-y: auto; border-radius: 10px;"></div>
+      <div class="modal-header navy-modal-header d-flex justify-content-between align-items-center gap-2">
+        <h5 class="modal-title fw-bold text-white m-0 text-nowrap"><i class="bi bi-person-badge me-2"></i>ประวัติพิธีกร</h5>
+        <div class="position-relative flex-grow-1" style="max-width: 240px;">
+          <div class="input-group input-group-sm">
+            <span class="input-group-text bg-white border-end-0"><i class="bi bi-search text-muted"></i></span>
+            <input type="text" id="vpSearchInput" class="form-control form-control-modern border-start-0 ps-0 bg-white" style="min-height:34px; height:34px;" placeholder="ค้นหาชื่อ, อายุ, สถานภาพ..." oninput="onVpSearchInput()" autocomplete="off">
           </div>
-          <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+          <div id="vpSearchResults" class="list-group position-absolute w-100 shadow d-none mt-1 text-dark" style="z-index: 1060; max-height: 260px; overflow-y: auto; border-radius: 10px;"></div>
         </div>
       </div>
-      <div class="modal-body p-4 position-relative">
+
+      <div class="modal-body p-3 p-md-4 position-relative" style="background-color: #f8fafc;">
         <div id="vpLoadingOverlay" class="position-absolute top-0 start-0 w-100 h-100 bg-white bg-opacity-75 d-none d-flex align-items-center justify-content-center" style="z-index: 10;">
           <div class="spinner-border text-primary" role="status"></div>
         </div>
-        <div class="row g-4 align-items-start">
-          <div class="col-md-5 text-center">
-            <img id="vpMainPhoto" src="" class="profile-square-img shadow-sm mb-3 border">
-            <div class="d-flex justify-content-center gap-2" id="vpThumbs"></div>
+
+        <div class="row g-3 g-md-4 align-items-start">
+          <!-- รูปใหญ่ซ้าย + รูปเล็กเรียงแนวตั้งขวา -->
+          <div class="col-12 col-md-5">
+            <div class="d-flex align-items-stretch gap-2">
+              <div class="flex-grow-1" style="aspect-ratio: 1 / 1; min-width: 0;">
+                <img id="vpMainPhoto" src="" class="w-100 h-100 shadow-sm border bg-white" style="object-fit: cover; border-radius: 16px;">
+              </div>
+              <div class="d-flex flex-column gap-2 justify-content-start" id="vpThumbs" style="width: 68px; flex-shrink: 0;"></div>
+            </div>
           </div>
-          <div class="col-md-7">
-            <h3 class="fw-bold text-dark mb-1" id="vpFullName"></h3>
-            
-            <div class="d-flex align-items-center flex-wrap gap-2 text-muted mb-3 small">
-              <span id="vpStatusBadge" class="badge rounded-pill"></span>
-              <span id="vpRoleStatusBadge" class="badge rounded-pill bg-primary bg-opacity-10 text-primary border border-primary border-opacity-25 d-none"></span>
-              <span>&bull;</span>
-              <span id="vpNickname" class="text-dark fw-medium"></span>
-              <span>&bull;</span>
-              <span>อายุ <strong class="text-dark" id="vpAge"></strong> ปี</span>
-              <span>&bull;</span>
-              <span>เพศ <span id="vpSex" class="text-dark"></span></span>
-            </div>
-            
-            <div class="p-3 bg-light rounded-3 mb-3 border">
-              <div class="mb-1"><i class="bi bi-telephone text-success me-2"></i><strong>เบอร์โทร:</strong> <a id="vpPhone" href="" class="text-success text-decoration-none fw-bold"></a></div>
-              <div class="mb-1"><i class="bi bi-chat-dots text-primary me-2"></i><strong>Line ID:</strong> <span id="vpLine"></span></div>
-              <div><i class="bi bi-facebook text-primary me-2"></i><strong>Facebook:</strong> <span id="vpFacebook"></span></div>
+
+          <!-- ข้อมูลประวัติและรายละเอียด -->
+          <div class="col-12 col-md-7">
+            <!-- ส่วนหัว: บรรทัด 1 ชื่อ นามสกุล สถานะ / บรรทัด 2 ชื่อเล่น อายุ รับบุญมา _ ปี -->
+            <div class="bg-white p-3 rounded-4 border shadow-sm mb-3">
+              <div class="d-flex align-items-center flex-wrap gap-2 mb-1">
+                <h3 class="fw-bold text-dark m-0" style="font-size: 1.5rem;" id="vpFullName"></h3>
+                <span id="vpStatusBadge" class="badge rounded-pill" style="font-size: 0.82rem;"></span>
+                <span id="vpRoleStatusBadge" class="badge rounded-pill bg-primary bg-opacity-10 text-primary border border-primary border-opacity-25 d-none" style="font-size: 0.82rem;"></span>
+              </div>
+              <div class="d-flex align-items-center flex-wrap gap-2 text-muted" style="font-size: 1.02rem;">
+                <span>ชื่อเล่น: <strong class="text-dark" id="vpNickname"></strong></span>
+                <span>&bull;</span>
+                <span>อายุ <strong class="text-dark" id="vpAge"></strong> ปี</span>
+                <span>&bull;</span>
+                <span>รับบุญมา <strong class="text-primary" id="vpSevaYears"></strong> ปี</span>
+              </div>
             </div>
 
-            <div class="small text-muted mb-2"><strong>ที่อยู่:</strong> <span id="vpAddress" class="text-dark"></span></div>
-            <div class="small text-muted mb-2"><strong>การศึกษา:</strong> <span id="vpEducation" class="text-dark"></span></div>
-            <div class="small text-muted mb-2"><strong>ประวัติการบวช/อบรม:</strong> <span id="vpOrdination" class="text-dark"></span></div>
-            
-            <div class="small text-muted mb-2">
-              <strong class="d-block mb-1">รายการที่รับบุญ:</strong>
-              <div class="p-2 rounded-3 bg-primary bg-opacity-10 text-primary border border-primary border-opacity-25" style="line-height: 1.5; word-break: break-word;" id="vpPrograms"></div>
+            <!-- การ์ดข้อมูลติดต่อ -->
+            <div class="bg-white p-3 rounded-4 border shadow-sm mb-3" style="font-size: 1.02rem;">
+              <div class="d-flex align-items-center mb-2">
+                <div class="rounded-circle bg-success bg-opacity-10 text-success d-flex align-items-center justify-content-center me-2" style="width: 32px; height: 32px; flex-shrink: 0;"><i class="bi bi-telephone-fill"></i></div>
+                <div><span class="text-muted small d-block" style="line-height:1;">เบอร์โทรศัพท์</span><a id="vpPhone" href="" class="text-success text-decoration-none fw-bold"></a></div>
+              </div>
+              <div class="d-flex align-items-center mb-2">
+                <div class="rounded-circle bg-primary bg-opacity-10 text-primary d-flex align-items-center justify-content-center me-2" style="width: 32px; height: 32px; flex-shrink: 0;"><i class="bi bi-chat-dots-fill"></i></div>
+                <div><span class="text-muted small d-block" style="line-height:1;">Line ID</span><span id="vpLine" class="text-dark fw-medium"></span></div>
+              </div>
+              <div class="d-flex align-items-center">
+                <div class="rounded-circle bg-primary bg-opacity-10 text-primary d-flex align-items-center justify-content-center me-2" style="width: 32px; height: 32px; flex-shrink: 0;"><i class="bi bi-facebook"></i></div>
+                <div><span class="text-muted small d-block" style="line-height:1;">Facebook</span><span id="vpFacebook" class="text-dark fw-medium"></span></div>
+              </div>
             </div>
 
-            <div class="small text-muted"><strong>สังกัดภาค:</strong> <span id="vpDepartment" class="text-dark"></span> (ผู้แนะนำ: <span id="vpReferrer" class="text-dark"></span>)</div>
+            <!-- การ์ดประวัติส่วนตัวและการรับบุญ -->
+            <div class="bg-white p-3 rounded-4 border shadow-sm" style="font-size: 0.98rem;">
+              <div class="mb-2 pb-2 border-bottom">
+                <div class="text-muted small fw-semibold mb-1"><i class="bi bi-geo-alt-fill text-danger me-1"></i>ที่อยู่ปัจจุบัน</div>
+                <div class="text-dark" id="vpAddress"></div>
+              </div>
+              <div class="mb-2 pb-2 border-bottom">
+                <div class="text-muted small fw-semibold mb-1"><i class="bi bi-mortarboard-fill text-primary me-1"></i>ประวัติการศึกษา</div>
+                <div class="text-dark" id="vpEducation"></div>
+              </div>
+              <div class="mb-2 pb-2 border-bottom">
+                <div class="text-muted small fw-semibold mb-1"><i class="bi bi-award-fill text-warning me-1"></i>ประวัติการบวช / อบรม</div>
+                <div class="text-dark" id="vpOrdination"></div>
+              </div>
+              <div class="mb-2 pb-2 border-bottom">
+                <div class="text-muted small fw-semibold mb-1"><i class="bi bi-broadcast text-primary me-1"></i>รายการที่รับบุญ</div>
+                <div class="p-2 px-3 rounded-3 bg-primary bg-opacity-10 text-primary fw-medium border border-primary border-opacity-25" style="line-height: 1.5; word-break: break-word;" id="vpPrograms"></div>
+              </div>
+              <div>
+                <div class="text-muted small fw-semibold mb-1"><i class="bi bi-diagram-3-fill text-secondary me-1"></i>สังกัดภาค / ผู้แนะนำ</div>
+                <div class="text-dark"><span id="vpDepartment"></span> <span class="text-muted">(ผู้แนะนำ: <span id="vpReferrer" class="text-dark"></span>)</span></div>
+              </div>
+            </div>
           </div>
         </div>
       </div>
-      <div class="modal-footer bg-light d-flex justify-content-between align-items-center">
-        <div class="d-flex align-items-center gap-1">
-          <button class="btn btn-modern btn-modern-light btn-sm" id="btnVpPrev" onclick="navProfile(-1)"><i class="bi bi-chevron-left"></i> ก่อนหน้า</button>
-          <span class="small text-muted mx-2 fw-medium" id="vpIndexIndicator">-/-</span>
-          <button class="btn btn-modern btn-modern-light btn-sm" id="btnVpNext" onclick="navProfile(1)">ถัดไป <i class="bi bi-chevron-right"></i></button>
-        </div>
-        <div class="d-flex gap-2">
-          <button class="btn btn-modern btn-modern-light btn-sm" onclick="backToDirectory()"><i class="bi bi-list-ul"></i> รายชื่อ</button>
-          <button type="button" class="btn btn-modern btn-secondary btn-sm" data-bs-dismiss="modal">ปิด</button>
+
+      <!-- แถบ Navigator ด้านล่าง ธีมสีน้ำเงินเดียวกับหน้าแรก -->
+      <div class="modal-footer navy-modal-footer p-0">
+        <div class="d-flex w-100 align-items-stretch" style="min-height: 52px;">
+          <button type="button" class="btn text-white border-0 rounded-0 d-flex align-items-center justify-content-center px-3" id="btnVpPrev" onclick="navProfile(-1)" style="border-right: 1px solid rgba(255,255,255,0.2) !important;">
+            <i class="bi bi-chevron-left fs-5"></i>
+          </button>
+          <div class="d-flex align-items-center justify-content-center text-white fw-bold px-3 text-nowrap" id="vpIndexIndicator" style="font-size: 0.95rem; border-right: 1px solid rgba(255,255,255,0.2);">
+            -/-
+          </div>
+          <button type="button" class="btn text-white border-0 rounded-0 d-flex align-items-center justify-content-center px-3" id="btnVpNext" onclick="navProfile(1)" style="border-right: 1px solid rgba(255,255,255,0.2) !important;">
+            <i class="bi bi-chevron-right fs-5"></i>
+          </button>
+          <button type="button" class="btn text-white border-0 rounded-0 flex-grow-1 d-flex align-items-center justify-content-center gap-1 fw-semibold" onclick="backToDirectory()" style="font-size: 0.95rem; border-right: 1px solid rgba(255,255,255,0.2) !important;">
+            <i class="bi bi-list-ul"></i> รายชื่อ
+          </button>
+          <button type="button" class="btn text-white border-0 rounded-0 flex-grow-1 d-flex align-items-center justify-content-center gap-1 fw-semibold" data-bs-dismiss="modal" style="font-size: 0.95rem;">
+            <i class="bi bi-x-lg"></i> ปิด
+          </button>
         </div>
       </div>
     </div>
   </div>
 </div>
+
 
 <!-- Modal 6: Crop & Zoom Image -->
 <div class="modal fade" id="cropImageModal" tabindex="-1" data-bs-backdrop="static">
@@ -2262,14 +2305,14 @@
     viewProfileModal.show();
   }
 
-  function loadProfileByIndex(idx) {
+    function loadProfileByIndex(idx) {
     if (idx < 0 || idx >= hostOptions.length) return;
     currentProfileIndex = idx;
     let target = hostOptions[idx];
 
     document.getElementById('btnVpPrev').disabled = (currentProfileIndex === 0);
     document.getElementById('btnVpNext').disabled = (currentProfileIndex === hostOptions.length - 1);
-    document.getElementById('vpIndexIndicator').innerText = `${currentProfileIndex + 1} / ${hostOptions.length}`;
+    document.getElementById('vpIndexIndicator').innerText = `${currentProfileIndex + 1}/${hostOptions.length}`;
 
     document.getElementById('vpLoadingOverlay').classList.remove('d-none');
 
@@ -2301,9 +2344,19 @@
             roleBadge.classList.add('d-none');
           }
 
-          document.getElementById('vpNickname').innerText = d.nick ? 'ชื่อเล่น: ' + d.nick : '-';
+          // คำนวณจำนวนปีที่รับบุญจาก joinDate
+          let sevaYears = "-";
+          if (d.joinDate) {
+            let jYear = parseInt(d.joinDate.split('-')[0]);
+            if (!isNaN(jYear)) {
+              let diff = new Date().getFullYear() - jYear;
+              sevaYears = diff >= 0 ? diff.toString() : "-";
+            }
+          }
+
+          document.getElementById('vpNickname').innerText = d.nick || '-';
           document.getElementById('vpAge').innerText = d.age || '-';
-          document.getElementById('vpSex').innerText = d.sex || '-';
+          document.getElementById('vpSevaYears').innerText = sevaYears;
           document.getElementById('vpPhone').innerText = dispPhone;
           document.getElementById('vpPhone').href = cleanTelHref(dispPhone);
           document.getElementById('vpLine').innerText = formatDisplayPhone(d.lineId);
@@ -2322,18 +2375,25 @@
 
           let validPhotos = (d.photos || []).filter(p => p);
           if (validPhotos.length > 0) {
-            mainImg.src = d.photoCover || validPhotos[0];
+            let activeUrl = d.photoCover || validPhotos[0];
+            mainImg.src = activeUrl;
             validPhotos.forEach(p => {
               let thumb = document.createElement('img');
               thumb.src = p;
               thumb.referrerPolicy = "no-referrer";
-              thumb.style.width = '52px';
-              thumb.style.height = '52px';
+              thumb.style.width = '68px';
+              thumb.style.height = '68px';
               thumb.style.objectFit = 'cover';
-              thumb.style.borderRadius = '8px';
+              thumb.style.borderRadius = '12px';
               thumb.style.cursor = 'pointer';
-              thumb.className = 'border border-2 me-1';
-              thumb.onclick = () => { mainImg.src = p; };
+              thumb.className = (p === activeUrl) ? 'border border-3 border-primary shadow-sm' : 'border border-2 opacity-75';
+              thumb.onclick = () => {
+                mainImg.src = p;
+                Array.from(thumbsDiv.children).forEach(el => {
+                  el.className = 'border border-2 opacity-75';
+                });
+                thumb.className = 'border border-3 border-primary shadow-sm';
+              };
               thumbsDiv.appendChild(thumb);
             });
           } else {
