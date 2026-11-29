@@ -1048,14 +1048,14 @@
               <label class="form-label small fw-semibold text-muted">ปีที่เข้ามารับบุญ</label>
               <input type="date" id="hJoinDate" class="form-control form-control-modern">
             </div>
-            <div class="col-md-4">
-              <label class="form-label small fw-semibold text-muted">สังกัดภาค / ผู้ประสานงานภาค</label>
-              <input type="text" id="hDepartment" class="form-control form-control-modern" placeholder="เช่น ตะวันออก/สุธาสินี">
-            </div>
-            <div class="col-md-4">
-              <label class="form-label small fw-semibold text-muted">ผู้ที่แนะนำให้มารับบุญพิธีกร</label>
-              <input type="text" id="hReferrer" class="form-control form-control-modern" placeholder="ระบุชื่อผู้แนะนำ">
-            </div>
+            <div class="mb-2 pb-2 border-bottom">
+          <div class="text-muted small fw-semibold mb-1"><i class="bi bi-diagram-3-fill text-secondary me-1"></i>สังกัด</div>
+            <div class="text-dark" id="vpDepartment"></div>
+          </div>
+          <div>
+            <div class="text-muted small fw-semibold mb-1"><i class="bi bi-person-heart text-success me-1"></i>ผู้แนะนำ</div>
+            <div class="text-dark" id="vpReferrer"></div>
+          </div>
           </div>
           <div class="mb-2">
             <label class="form-label small fw-semibold text-muted">รายการที่รับบุญ</label>
@@ -2337,12 +2337,13 @@
           }
 
           let roleBadge = document.getElementById('vpRoleStatusBadge');
-          if (d.roleStatus) {
+          if (d.roleStatus && isNaN(d.roleStatus)) {
             roleBadge.innerText = d.roleStatus;
             roleBadge.classList.remove('d-none');
           } else {
             roleBadge.classList.add('d-none');
           }
+
 
           // คำนวณจำนวนปีที่รับบุญจาก joinDate
           let sevaYears = "-";
