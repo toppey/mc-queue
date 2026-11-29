@@ -557,7 +557,11 @@
       .agenda-dom { font-size: 1.48rem; font-weight: 700; line-height: 1.1; letter-spacing: -0.02em; }
       .agenda-content { flex: 1; min-width: 0; }
 
-      .modal-dialog { margin: 0 !important; width: 100% !important; max-width: 100% !important; display: flex; align-items: flex-end; min-height: 100%; }
+      .modal-dialog { margin: 0 !important; width: 100% !important; max-width: 100% !important; height: 100dvh !important; height: 100vh !important; }
+      .modal-content { width: 100% !important; height: 100% !important; max-height: 100% !important; border-radius: 0 !important; overflow: hidden; }
+      .modal-header { border-radius: 0 !important; padding-top: calc(14px + env(safe-area-inset-top)) !important; }
+      .modal-footer { border-radius: 0 !important; }
+
       .modal-content { width: 100% !important; border-bottom-left-radius: 0; border-bottom-right-radius: 0; border-top-left-radius: 22px; border-top-right-radius: 22px; max-height: 92vh; overflow: hidden; }
       .modal-header::before { content: ''; position: absolute; top: 8px; left: 50%; transform: translateX(-50%); width: 38px; height: 4px; background: rgba(255,255,255,0.35); border-radius: 99px; }
       .modal-header:not(.navy-modal-header)::before { background: #cbd5e1; }
