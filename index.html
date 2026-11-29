@@ -483,7 +483,7 @@
         width: 100%;
         z-index: 1040;
         border-radius: 0 !important;
-        padding: calc(8px + max(env(safe-area-inset-top), 46px)) 12px 10px 12px !important;
+        padding: calc(10px + env(safe-area-inset-top)) 12px 10px 12px !important;
         margin: 0 !important;
         box-shadow: 0 3px 10px rgba(37, 99, 235, 0.25);
       }
@@ -523,7 +523,7 @@
       /* เว้นระยะด้านบนให้พ้นส่วนหัวที่ตรึงไว้ (fixed) พอดี */
       .scroll-content-area {
         overflow: visible !important;
-        padding: calc(106px + max(env(safe-area-inset-top), 46px)) 12px calc(76px + env(safe-area-inset-bottom)) 12px !important;
+        padding: calc(96px + env(safe-area-inset-top)) 12px calc(76px + env(safe-area-inset-bottom)) 12px !important;
       }
 
       .legend-bar { padding: 0 2px !important; margin-bottom: 10px; }
@@ -1582,7 +1582,8 @@
 
     for (let day = 1; day <= daysInMonth; day++) {
       let dateStr = year + '-' + String(month).padStart(2, '0') + '-' + String(day).padStart(2, '0');
-      let items = currentData[dateStr] || []; 
+      let rawItems = currentData[dateStr] || [];
+      let items = [...rawItems].sort((a, b) => timeToMinutes(a.startTime || "09:00") - timeToMinutes(b.startTime || "09:00"));
       let isToday = (dateStr === todayStr);
       let isTodayClass = isToday ? 'is-today' : '';
       let todayBadge = isToday ? '<span class="today-dot ms-1">วันนี้</span>' : '';
