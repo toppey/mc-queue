@@ -449,7 +449,7 @@
     .mobile-bottom-nav { display: none; }
     .mobile-dir-cards { display: none; }
 
-        @media (max-width: 768px) {
+            @media (max-width: 768px) {
       html, body {
         height: auto !important;
         min-height: 100vh;
@@ -481,52 +481,47 @@
         width: 100%;
         z-index: 1030;
         border-radius: 0 !important;
-        padding: calc(10px + max(env(safe-area-inset-top), 46px)) 14px 12px 14px !important;
+        padding: calc(8px + max(env(safe-area-inset-top), 46px)) 12px 10px 12px !important;
         margin: 0 !important;
-        box-shadow: 0 2px 8px rgba(37, 99, 235, 0.18);
+        box-shadow: 0 2px 8px rgba(37, 99, 235, 0.22);
+      }
+      .toolbar-divider {
+        padding-bottom: 4px !important;
+        margin-bottom: 6px !important;
+      }
+      .desktop-only-btn { display: none !important; }
+      .app-brand-title { font-size: 1.32rem; }
+      
+      /* ซ่อนป้ายข้อความ "รายการ:" และ "เดือน/ปี:" บนมือถือเพื่อประหยัดพื้นที่ให้วางคู่กันได้เต็มช่อง */
+      .toolbar-label {
+        display: none !important;
+      }
+      .toolbar-row-item {
+        flex: 1 1 0;
+        min-width: 0;
+        display: flex;
+        align-items: center;
+      }
+      .toolbar-row-item .form-select-toolbar,
+      .toolbar-row-item .form-control-toolbar {
+        width: 100%;
+        min-width: 0 !important;
+        font-size: 0.86rem;
+        height: 35px;
+        min-height: 35px;
+        padding: 0 10px;
+        text-align: center;
+        text-align-last: center;
+      }
+      .toolbar-row-item .form-select-toolbar {
+        padding-right: 26px;
+        text-align: left;
+        text-align-last: left;
       }
 
       .scroll-content-area {
         overflow: visible !important;
         padding: 10px 12px calc(76px + env(safe-area-inset-bottom)) 12px;
-      }
-
-      .toolbar-divider {
-        padding-bottom: 6px !important;
-        margin-bottom: 8px !important;
-      }
-      .desktop-only-btn { display: none !important; }
-      .app-brand-title { font-size: 1.48rem; }
-      .toolbar-label {
-        min-width: 74px;
-      }
-      .toolbar-row-item {
-        width: 100%;
-        display: flex;
-        align-items: center;
-        gap: 8px;
-      }
-      .toolbar-row-item .form-select-toolbar,
-      .toolbar-row-item .form-control-toolbar {
-        flex: 1;
-        width: 100%;
-        min-width: 0 !important;
-        font-size: 0.92rem;
-        height: 36px;
-        min-height: 36px;
-        padding: 0 12px;
-        text-align: right;
-        text-align-last: right;
-      }
-      .toolbar-row-item .form-select-toolbar {
-        padding-right: 30px;
-      }
-
-      .scroll-content-area {
-        flex: 1;
-        overflow-y: auto;
-        -webkit-overflow-scrolling: touch;
-        padding: 10px 12px calc(78px + env(safe-area-inset-bottom)) 12px;
       }
 
       .legend-bar { padding: 0 2px !important; margin-bottom: 10px; }
