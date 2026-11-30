@@ -487,7 +487,7 @@
         z-index: 1040;
         border-radius: 0 !important;
         /* เว้นด้านบนให้พ้น Dynamic Island และเอฟเฟกต์ขอบจอของ iOS */
-        padding: calc(10px + max(env(safe-area-inset-top), 52px)) 10px 10px 10px !important;
+        padding: calc(10px + max(env(safe-area-inset-top), 16px)) 10px 10px 10px !important;
         margin: 0 !important;
         box-shadow: 0 3px 10px rgba(37, 99, 235, 0.25);
         /* จัดชื่อแอป + ตัวเลือกรายการ + เดือนปี ให้อยู่บรรทัดเดียวกัน */
@@ -558,7 +558,7 @@
       /* เว้นระยะด้านบนให้แถบสีรายการแสดงครบไม่โดนบัง */
       .scroll-content-area {
         overflow: visible !important;
-        padding: calc(68px + max(env(safe-area-inset-top), 52px)) 12px calc(76px + env(safe-area-inset-bottom)) 12px !important;
+        padding: calc(68px + max(env(safe-area-inset-top), 16px)) 12px calc(76px + env(safe-area-inset-bottom)) 12px !important;
       }
 
       .legend-bar { padding: 0 2px !important; margin-bottom: 10px; }
