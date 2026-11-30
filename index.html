@@ -478,7 +478,7 @@
         overflow: visible !important;
       }
       
-      .top-toolbar {
+            .top-toolbar {
         position: fixed !important;
         top: 0;
         left: 0;
@@ -486,41 +486,73 @@
         width: 100%;
         z-index: 1040;
         border-radius: 0 !important;
-        padding: calc(10px + env(safe-area-inset-top)) 12px 10px 12px !important;
+        /* เว้นด้านบนให้พ้น Dynamic Island และเอฟเฟกต์ขอบจอของ iOS */
+        padding: calc(10px + max(env(safe-area-inset-top), 52px)) 10px 10px 10px !important;
         margin: 0 !important;
         box-shadow: 0 3px 10px rgba(37, 99, 235, 0.25);
+        /* จัดชื่อแอป + ตัวเลือกรายการ + เดือนปี ให้อยู่บรรทัดเดียวกัน */
+        display: flex !important;
+        flex-direction: row !important;
+        flex-wrap: nowrap !important;
+        align-items: center !important;
+        gap: 6px !important;
       }
       .toolbar-divider {
-        padding-bottom: 4px !important;
-        margin-bottom: 6px !important;
+        border: none !important;
+        padding: 0 !important;
+        margin: 0 !important;
+        flex-shrink: 0 !important;
+        width: auto !important;
       }
       .desktop-only-btn { display: none !important; }
-      .app-brand-title { font-size: 1.32rem; }
+      .app-brand-title {
+        font-size: 0.95rem !important;
+        white-space: nowrap !important;
+        margin: 0 !important;
+        letter-spacing: -0.3px;
+      }
+      .top-toolbar > .d-flex:not(.toolbar-divider) {
+        flex: 1 1 auto !important;
+        min-width: 0 !important;
+        display: flex !important;
+        flex-wrap: nowrap !important;
+        gap: 6px !important;
+        margin: 0 !important;
+      }
       
       .toolbar-label {
         display: none !important;
       }
       .toolbar-row-item {
-        flex: 1 1 0;
-        min-width: 0;
-        display: flex;
-        align-items: center;
+        flex: 1 1 0 !important;
+        min-width: 0 !important;
+        display: flex !important;
+        align-items: center !important;
       }
       .toolbar-row-item .form-select-toolbar,
       .toolbar-row-item .form-control-toolbar {
-        width: 100%;
+        width: 100% !important;
         min-width: 0 !important;
-        font-size: 0.86rem;
-        height: 35px;
-        min-height: 35px;
-        padding: 0 10px;
-        text-align: center;
-        text-align-last: center;
+        font-size: 0.78rem !important;
+        height: 34px !important;
+        min-height: 34px !important;
+        padding: 0 6px !important;
+        border-radius: 8px !important;
       }
       .toolbar-row-item .form-select-toolbar {
-        padding-right: 26px;
-        text-align: left;
-        text-align-last: left;
+        padding-right: 20px !important;
+        background-position: right 4px center !important;
+        background-size: 11px 11px !important;
+      }
+      .toolbar-row-item .form-control-toolbar {
+        text-align: center !important;
+        text-align-last: center !important;
+      }
+
+      /* ปรับระยะด้านบนของเนื้อหาให้พอดีกับส่วนหัวแบบ 1 บรรทัด */
+      .scroll-content-area {
+        overflow: visible !important;
+        padding: calc(64px + max(env(safe-area-inset-top), 52px)) 12px calc(76px + env(safe-area-inset-bottom)) 12px !important;
       }
 
       /* เว้นระยะด้านบนให้พ้นส่วนหัวที่ตรึงไว้ (fixed) พอดี */
