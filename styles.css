@@ -824,6 +824,9 @@ html, body {
   border-radius: 6px;
   border: 1px solid rgba(15, 23, 42, 0.08);
   white-space: nowrap;
+  max-width: 100%;
+  overflow: hidden;
+  text-overflow: ellipsis;
   display: inline-flex;
   align-items: center;
   gap: 4px;
