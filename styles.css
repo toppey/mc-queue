@@ -2858,13 +2858,25 @@ function setPhotoBoxVisual(idx, imgUrl) {
   const box = document.getElementById('boxPhoto' + idx);
   const lbl = document.getElementById('lblPhoto' + idx);
   const rmBtn = document.getElementById('btnRemovePhoto' + idx);
+  if (!box) return;
+
+  let imgEl = box.querySelector('img.photo-preview-img');
+  box.style.backgroundImage = 'none';
 
   if (imgUrl) {
-    box.style.backgroundImage = `url('${imgUrl}')`;
+    if (!imgEl) {
+      imgEl = document.createElement('img');
+      imgEl.className = 'photo-preview-img';
+      imgEl.alt = `รูปที่ ${idx + 1}`;
+      imgEl.referrerPolicy = 'no-referrer';
+      imgEl.onerror = function () { this.src = NO_PHOTO_SVG; };
+      box.appendChild(imgEl);
+    }
+    imgEl.src = imgUrl;
     lbl.style.display = 'none';
     rmBtn.classList.remove('d-none');
   } else {
-    box.style.backgroundImage = 'none';
+    if (imgEl) imgEl.remove();
     lbl.style.display = 'block';
     rmBtn.classList.add('d-none');
   }
