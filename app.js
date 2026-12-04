@@ -953,6 +953,17 @@ function renderLegendBarChips() {
   bar.innerHTML = chipsHtml.join('');
 }
 
+function normalizeTimeHHMM(val, fallback = '14:00') {
+  if (val === null || val === undefined || val === '') return fallback;
+  const str = String(val).trim();
+  const exact = str.match(/^(\d{1,2}):(\d{2})(?::\d{2})?$/);
+  if (exact) return exact[1].padStart(2, '0') + ':' + exact[2];
+  // รองรับสตริง Date จาก Google Sheets เช่น "Sat Dec 30 1899 10:30:00 GMT+0642 ..."
+  const embedded = str.match(/\b(\d{1,2}):(\d{2}):\d{2}\b/);
+  if (embedded) return embedded[1].padStart(2, '0') + ':' + embedded[2];
+  return fallback;
+}
+
 function syncProgramsFromResponse(res) {
   if (res && Array.isArray(res.programs) && res.programs.length > 0) {
     programsConfig = res.programs.map((p, idx) => ({
@@ -962,8 +973,8 @@ function syncProgramsFromResponse(res) {
       colorKey: p.colorKey || 'blue',
       broadcastMode: p.broadcastMode || 'live',
       formType: p.formType || 'general',
-      defaultStart: p.defaultStart || '14:00',
-      defaultEnd: p.defaultEnd || '16:00',
+      defaultStart: normalizeTimeHHMM(p.defaultStart, '14:00'),
+      defaultEnd: normalizeTimeHHMM(p.defaultEnd, '16:00'),
       calendarTarget: p.calendarTarget || 'main',
       active: p.active !== false,
       order: p.order || (idx + 1)
@@ -1241,13 +1252,13 @@ function parseQueueDisplayMeta(it) {
     timeText = timeMatch[1].replace(/\s+/g, '');
     rawTitle = rawTitle.replace(timeMatch[0], '').trim();
   } else if (progCfg && progCfg.formType === 'fixed_time' && progCfg.defaultStart && progCfg.defaultEnd) {
-    timeText = `${progCfg.defaultStart}-${progCfg.defaultEnd}`;
+    timeText = `${normalizeTimeHHMM(progCfg.defaultStart, '10:05')}-${normalizeTimeHHMM(progCfg.defaultEnd, '12:30')}`;
   } else if (rawTitle.includes('บุปพเปตพลี')) {
     timeText = '10:05-12:30';
   } else if (rawTitle.includes('ถวายภัตตาหาร')) {
     timeText = '10:30-12:30';
   } else if (it.startTime && it.endTime) {
-    timeText = `${it.startTime}-${it.endTime}`;
+    timeText = `${normalizeTimeHHMM(it.startTime, '09:00')}-${normalizeTimeHHMM(it.endTime, '11:00')}`;
   }
 
   let mainProgTitle = rawTitle;
@@ -3668,7 +3679,12 @@ function openProgramSettingsModal(fromQueueForm = false) {
   callGasApi('getProgramsConfig', {})
     .then(res => {
       if (res && res.success && Array.isArray(res.programs) && res.programs.length > 0) {
-        programsDraft = res.programs.map((p, idx) => ({ ...p, order: idx + 1 }));
+        programsDraft = res.programs.map((p, idx) => ({
+          ...p,
+          defaultStart: normalizeTimeHHMM(p.defaultStart, '14:00'),
+          defaultEnd: normalizeTimeHHMM(p.defaultEnd, '16:00'),
+          order: idx + 1
+        }));
       } else {
         programsDraft = programsConfig.map((p, idx) => ({ ...p, order: idx + 1 }));
       }
@@ -3953,7 +3969,13 @@ function persistProgramsConfigToServer(nextList, successMsg) {
   return callGasApi('saveProgramsConfig', { programs: ordered })
     .then(res => {
       if (res && res.success) {
-        programsConfig = Array.isArray(res.programs) ? res.programs : ordered;
+        const rawProgs = Array.isArray(res.programs) ? res.programs : ordered;
+        programsConfig = rawProgs.map((p, i) => ({
+          ...p,
+          defaultStart: normalizeTimeHHMM(p.defaultStart, '14:00'),
+          defaultEnd: normalizeTimeHHMM(p.defaultEnd, '16:00'),
+          order: p.order || (i + 1)
+        }));
         programsDraft = programsConfig.map(p => ({ ...p }));
         renderProgramFilterDropdown();
         renderLegendBarChips();
