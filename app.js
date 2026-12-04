@@ -594,6 +594,8 @@ async function callGasApi(action, params = {}) {
     } else {
       response = await fetch(apiEndpoint, {
         method: 'POST',
+        redirect: 'follow',
+        cache: 'no-store',
         headers: { 'Content-Type': 'text/plain;charset=utf-8' },
         body: JSON.stringify({ action, ...payloadParams })
       });
@@ -2846,20 +2848,35 @@ function setRoleStatusValue(savedVal) {
 }
 
 function triggerPhotoInput(idx) {
-  document.getElementById('inputPhoto' + idx).click();
+  const input = document.getElementById('inputPhoto' + idx);
+  if (!input) return;
+  input.value = '';
+  input.click();
 }
 
 function setPhotoBoxVisual(idx, imgUrl) {
   const box = document.getElementById('boxPhoto' + idx);
   const lbl = document.getElementById('lblPhoto' + idx);
   const rmBtn = document.getElementById('btnRemovePhoto' + idx);
+  if (!box) return;
+
+  let imgEl = box.querySelector('img.photo-preview-img');
+  box.style.backgroundImage = 'none';
 
   if (imgUrl) {
-    box.style.backgroundImage = `url('${imgUrl}')`;
+    if (!imgEl) {
+      imgEl = document.createElement('img');
+      imgEl.className = 'photo-preview-img';
+      imgEl.alt = `รูปที่ ${idx + 1}`;
+      imgEl.referrerPolicy = 'no-referrer';
+      imgEl.onerror = function () { this.src = NO_PHOTO_SVG; };
+      box.appendChild(imgEl);
+    }
+    imgEl.src = imgUrl;
     lbl.style.display = 'none';
     rmBtn.classList.remove('d-none');
   } else {
-    box.style.backgroundImage = 'none';
+    if (imgEl) imgEl.remove();
     lbl.style.display = 'block';
     rmBtn.classList.add('d-none');
   }
@@ -2916,6 +2933,15 @@ function cropperAction(action, val) {
   else if (action === 'reset') cropperInstance.reset();
 }
 
+function restoreAddHostModalScroll() {
+  setTimeout(() => {
+    const addModalEl = document.getElementById('addHostModal');
+    if (addModalEl && addModalEl.classList.contains('show')) {
+      document.body.classList.add('modal-open');
+    }
+  }, 220);
+}
+
 function cancelCropImage() {
   if (cropperInstance) {
     cropperInstance.destroy();
@@ -2923,24 +2949,26 @@ function cancelCropImage() {
   }
   document.getElementById('inputPhoto' + currentCropSlotIdx).value = '';
   if (cropModalInstance) cropModalInstance.hide();
+  restoreAddHostModalScroll();
 }
 
 function confirmCropImage() {
   if (!cropperInstance) return;
   const canvas = cropperInstance.getCroppedCanvas({
-    width: 800,
-    height: 800,
+    width: 600,
+    height: 600,
     imageSmoothingEnabled: true,
     imageSmoothingQuality: 'high'
   });
 
-  const croppedDataUrl = canvas.toDataURL('image/jpeg', 0.85);
+  const croppedDataUrl = canvas.toDataURL('image/jpeg', 0.82);
   tempBase64Photos[currentCropSlotIdx] = croppedDataUrl;
   setPhotoBoxVisual(currentCropSlotIdx, croppedDataUrl);
 
   cropperInstance.destroy();
   cropperInstance = null;
   if (cropModalInstance) cropModalInstance.hide();
+  restoreAddHostModalScroll();
 }
 
 function resetPhotoBoxes() {
@@ -3348,8 +3376,12 @@ function submitFullHostForm() {
   const birthDate = document.getElementById('hBirthDate').value;
   const editRowIdx = document.getElementById('editRowIdx').value;
 
-  if (!fname || !nick || !birthDate) {
+  if (!editRowIdx && (!fname || !nick || !birthDate)) {
     showToast('กรุณาระบุ ชื่อจริง, ชื่อเล่น และวันเดือนปีเกิด ให้ครบถ้วน', 'warning');
+    return;
+  }
+  if (editRowIdx && !fname) {
+    showToast('กรุณาระบุชื่อจริงของพิธีกร', 'warning');
     return;
   }
 
