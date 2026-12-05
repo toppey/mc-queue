@@ -1288,15 +1288,47 @@ function resolveAccurateGuestMeta(it, progCfg) {
   return { isGuestProg, guestName: rawGuest, episodeTitle: rawEpisode };
 }
 
-function parseQueueDisplayMeta(it) {
+function isQueueItemTape(it, dateStr, progCfg) {
+  const full = (it && it.fullProgram) ? it.fullProgram.toString().trim() : '';
+  const cfg = progCfg || findProgramConfigByFullName(full);
+
+  // 1. ระบุชัดเจนว่าเป็นเทป/VTR ในชื่อรายการ (รวมข้อมูลเก่าเช่น "[บันทึกเทป] VTR เส้นทางบุญ")
+  if (/^\[(บันทึกเทป|เทป)\]/i.test(full) || full.includes('บันทึกเทป') || /\bVTR\b/i.test(full)) {
+    return true;
+  }
+  // 2. รายการพิเศษเป็นถ่ายทอดสดเสมอ
+  if (full.startsWith('[พิเศษ]')) {
+    return false;
+  }
+  // 3. อ้างอิงตามรูปแบบออกอากาศของรายการ (รองรับข้อมูลเก่าที่ไม่ได้ใส่แท็ก [เทป])
+  if (cfg) {
+    if (cfg.broadcastMode === 'tape') return true;
+    if (cfg.broadcastMode === 'sunday_live') {
+      if (dateStr && /^\d{4}-\d{2}-\d{2}$/.test(dateStr)) {
+        const [y, m, d] = dateStr.split('-').map(Number);
+        const isSunday = new Date(y, m - 1, d).getDay() === 0;
+        return !isSunday; // อาทิตย์ = สด (LIVE), จันทร์-เสาร์ = บันทึกเทป
+      }
+      return !full.startsWith('[สด]');
+    }
+    if (cfg.broadcastMode === 'live') return false;
+  }
+  if (full.startsWith('[สด]')) return false;
+  return full.includes('เทป');
+}
+
+function parseQueueDisplayMeta(it, dateStr = '') {
   const fullProg = it.fullProgram || '';
   const progCfg = findProgramConfigByFullName(fullProg);
   const cls = getProgramStyleClass(fullProg);
-  let typeLabel = 'สด';
-  if (fullProg.startsWith('[เทป]')) typeLabel = 'บันทึกเทป';
-  else if (fullProg.startsWith('[พิเศษ]')) typeLabel = 'รายการพิเศษ';
+  const isTape = isQueueItemTape(it, dateStr, progCfg);
+  const isSpecial = fullProg.startsWith('[พิเศษ]') || (progCfg && progCfg.formType === 'special');
 
-  let rawTitle = fullProg.replace(/^\[(พิเศษ|เทป|สด)\]\s*/, '');
+  let typeLabel = 'สด';
+  if (isTape) typeLabel = 'บันทึกเทป';
+  else if (isSpecial) typeLabel = 'รายการพิเศษ';
+
+  let rawTitle = fullProg.replace(/^\[(พิเศษ|บันทึกเทป|เทป|สด)\]\s*/, '');
   let timeText = '';
   const timeMatch = rawTitle.match(/\s*(\d{1,2}:\d{2}\s*-\s*\d{1,2}:\d{2})$/);
   if (timeMatch) {
@@ -1326,17 +1358,15 @@ function parseQueueDisplayMeta(it) {
     }
   }
 
-  const isSpecial = fullProg.startsWith('[พิเศษ]') || (progCfg && progCfg.formType === 'special');
   // รายการพิเศษ: นำชื่อช่วงต่อท้ายชื่องานเลย (เช่น "รายการพิเศษเนื่องในวันมาฆบูชา ช่วงสรุปงานบุญ")
   const cardTitle = (isSpecial && detailLine) ? `${mainProgTitle} ${detailLine}` : mainProgTitle;
 
-  return { cls, typeLabel, isSpecial, mainProgTitle, cardTitle, detailLine, timeText, progCfg };
+  return { cls, isTape, typeLabel, isSpecial, mainProgTitle, cardTitle, detailLine, timeText, progCfg };
 }
 
 function createProgramPillHtml(dateStr, it, itemKey, showAddSessionBtn = false) {
-  const { cls, isSpecial, cardTitle, detailLine, timeText } = parseQueueDisplayMeta(it);
+  const { cls, isTape, isSpecial, cardTitle, detailLine, timeText } = parseQueueDisplayMeta(it, dateStr);
   const canDrag = !isViewerRole();
-  const isTape = (it.fullProgram || '').startsWith('[เทป]');
   const clipClass = isTape ? 'clip-none' : 'clip-live';
   const clipLabel = isTape ? 'บันทึกเทป' : 'รายการถ่ายทอดสด';
   const liveClipHtml = isTape
@@ -1539,10 +1569,10 @@ function exportDailyText(dateStr) {
 
   const blocks = sorted.map((it, idx) => {
     const rawProg = it.fullProgram || '';
-    const isTape = rawProg.startsWith('[เทป]');
+    const progCfg = findProgramConfigByFullName(rawProg);
+    const isTape = isQueueItemTape(it, dateStr, progCfg);
     const typeLabel = isTape ? 'บันทึกเทป' : 'สด';
 
-    const progCfg = findProgramConfigByFullName(rawProg);
     let sTime = it.startTime || '09:00';
     let eTime = it.endTime || '11:00';
     if (progCfg && progCfg.formType === 'fixed_time' && progCfg.defaultStart && progCfg.defaultEnd) {
@@ -1552,7 +1582,7 @@ function exportDailyText(dateStr) {
     const timeRange = `${sTime} - ${eTime} น.`;
 
     let cleanTitle = rawProg
-      .replace(/^\[(สด|เทป|พิเศษ)\]\s*/, '')
+      .replace(/^\[(สด|บันทึกเทป|เทป|พิเศษ)\]\s*/, '')
       .replace(/\s*\d{1,2}:\d{2}\s*-\s*\d{1,2}:\d{2}$/, '')
       .trim();
 
@@ -1750,9 +1780,8 @@ function openQueueDetailModalByKey(dateStr, itemKey) {
   if (!it) return;
 
   activeDetailContext = { dateStr, itemKey, item: it };
-  const { cls, typeLabel, isSpecial, mainProgTitle, cardTitle, detailLine, timeText } = parseQueueDisplayMeta(it);
+  const { cls, isTape, typeLabel, isSpecial, mainProgTitle, cardTitle, detailLine, timeText, progCfg } = parseQueueDisplayMeta(it, dateStr);
   const viewer = isViewerRole();
-  const isTape = (it.fullProgram || '').startsWith('[เทป]');
 
   document.getElementById('qdDateSubtitle').innerText = formatThaiFullDateWithWanPhra(dateStr);
 
@@ -1777,7 +1806,7 @@ function openQueueDetailModalByKey(dateStr, itemKey) {
 
   // รายละเอียดทั้งหมดวางรวมในการ์ดรายการ (ซ่อนหัวข้อซ้ำหากแสดงในชื่อรายการหรือชื่อวิทยากรแล้ว)
   let hasAnyMeta = false;
-  const guestMeta = resolveAccurateGuestMeta(it, parseQueueDisplayMeta(it).progCfg);
+  const guestMeta = resolveAccurateGuestMeta(it, progCfg);
   const hasGuestInfo = !!(guestMeta.guestName || guestMeta.episodeTitle);
 
   const subEl = document.getElementById('qdProgramSubtitle');
