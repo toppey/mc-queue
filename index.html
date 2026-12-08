@@ -19,8 +19,8 @@
   <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.2/dist/css/bootstrap.min.css" rel="stylesheet">
   <link href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.1/font/bootstrap-icons.css" rel="stylesheet">
   <link href="https://cdnjs.cloudflare.com/ajax/libs/cropperjs/1.6.1/cropper.min.css" rel="stylesheet">
-  <link href="styles.css?v=33" rel="stylesheet">
-  <link href="portal.css?v=33" rel="stylesheet">
+  <link href="styles.css?v=39" rel="stylesheet">
+  <link href="portal.css?v=39" rel="stylesheet">
 
   <script src="https://cdnjs.cloudflare.com/ajax/libs/html2canvas/1.4.1/html2canvas.min.js"></script>
   <script src="https://cdnjs.cloudflare.com/ajax/libs/cropperjs/1.6.1/cropper.min.js"></script>
@@ -52,21 +52,23 @@
       </button>
     </div>
 
-    <!-- Tab 1: MC Phone + Birth DDMM Login (Default) -->
+    <!-- Tab 1: MC Host Name + Birth DDMM Login (Default) -->
     <form id="mcPhoneLoginForm" onsubmit="handleMcPhoneLogin(event)">
       <div class="mb-2.5">
-        <label for="mcLoginPhone" class="form-label small fw-semibold text-muted">เบอร์โทรศัพท์ของคุณ</label>
+        <label for="mcLoginHostSelect" class="form-label small fw-semibold text-muted">เลือกชื่อของคุณ</label>
         <div class="input-group">
-          <span class="input-group-text bg-white border-end-0 text-primary"><i class="bi bi-telephone-fill"></i></span>
-          <input type="tel" id="mcLoginPhone" class="form-control form-control-modern border-start-0 ps-0 bg-white" placeholder="เช่น 0812345678" required autocomplete="tel">
+          <span class="input-group-text bg-white border-end-0 text-primary"><i class="bi bi-person-fill"></i></span>
+          <select id="mcLoginHostSelect" class="form-select form-select-modern border-start-0 ps-0 bg-white fw-semibold" required>
+            <option value="">กำลังโหลดรายชื่อพิธีกร...</option>
+          </select>
         </div>
       </div>
 
       <div class="mb-3">
-        <label for="mcLoginBirth" class="form-label small fw-semibold text-muted">วัน/เดือนเกิด 4 หลัก (เพื่อยืนยันตัวตน)</label>
+        <label for="mcLoginBirth" class="form-label small fw-semibold text-muted">รหัสผ่าน (วัน/เดือนเกิด 4 หลัก)</label>
         <div class="input-group">
           <span class="input-group-text bg-white border-end-0 text-primary"><i class="bi bi-cake2-fill"></i></span>
-          <input type="tel" id="mcLoginBirth" class="form-control form-control-modern border-start-0 ps-0 bg-white" maxlength="5" placeholder="เช่น 12 พ.ค. กรอก 1205" autocomplete="off">
+          <input type="tel" id="mcLoginBirth" class="form-control form-control-modern border-start-0 ps-0 bg-white" maxlength="5" placeholder="เช่น เกิด 12 พ.ค. กรอก 1205" autocomplete="off">
         </div>
       </div>
 
@@ -106,8 +108,8 @@
     <div id="demoQuickLoginBox" class="mt-3 p-2.5 rounded-3 bg-light border d-none">
       <div class="text-muted fw-bold mb-1.5 text-center" style="font-size: 0.72rem;">🧪 ข้อมูลทดสอบ Local (แตะเพื่อเข้าทันที หรือลองพิมพ์เอง):</div>
       <div class="d-flex flex-wrap gap-1 justify-content-center mb-1.5">
-        <button type="button" class="btn btn-sm btn-outline-success rounded-pill px-2.5 fw-semibold" style="font-size:0.74rem;" onclick="quickDemoMcPhone('0812345678','1205')">🎙️ จอร์จ (0812345678 / 1205)</button>
-        <button type="button" class="btn btn-sm btn-outline-success rounded-pill px-2.5 fw-semibold" style="font-size:0.74rem;" onclick="quickDemoMcPhone('0898765432','2008')">🎙️ แพรว (0898765432 / 2008)</button>
+        <button type="button" class="btn btn-sm btn-outline-success rounded-pill px-2.5 fw-semibold" style="font-size:0.74rem;" onclick="quickDemoMcHost(2,'1205')">🎙️ จอร์จ (รหัส 1205)</button>
+        <button type="button" class="btn btn-sm btn-outline-success rounded-pill px-2.5 fw-semibold" style="font-size:0.74rem;" onclick="quickDemoMcHost(3,'2008')">🎙️ แพรว (รหัส 2008)</button>
         <button type="button" class="btn btn-sm btn-outline-primary rounded-pill px-2.5 fw-semibold" style="font-size:0.74rem;" onclick="quickDemoLogin('top@dmc.tv')">🛠️ ทีมงาน Admin</button>
       </div>
     </div>
@@ -1594,7 +1596,7 @@
 </div>
 
 <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.2/dist/js/bootstrap.bundle.min.js"></script>
-<script src="app.js?v=38"></script>
-<script src="portal.js?v=38"></script>
+<script src="app.js?v=39"></script>
+<script src="portal.js?v=39"></script>
 </body>
 </html>
