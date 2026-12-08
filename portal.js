@@ -38,7 +38,8 @@ const portalState = {
   adminRosterLoc: 'ALL',
   adminRosterAct: 'ALL',
   adminRosterSearch: '',
-  adminEventSubView: 'board', // 'board' | 'settings' | 'addSlot' | 'bulkSlot'
+  adminEventSubView: 'board', // 'board' | 'settings' | 'editSlot' | 'bulkSlot'
+  editingSlotId: null,
   pendingDeclineCtx: null,
   seenNotifIds: new Set(),
   notifBaselineReady: false,
@@ -1420,6 +1421,69 @@ function renderEventRosterBody() {
     return;
   }
 
+  // Subview: Edit Single Event Slot
+  if (portalState.adminEventSubView === 'editSlot') {
+    const slot = slots.find(x => x.id === portalState.editingSlotId);
+    if (!slot) {
+      portalState.adminEventSubView = 'board';
+    } else {
+      const isField = slot.locType === 'field';
+      const stdActs = isField
+        ? ['ถวายภัตตาหาร', 'เดินธรรมยาตรา', 'ตักบาตร', 'จุดประทีป']
+        : ['ถวายภัตตาหาร', 'เดินธรรมยาตรา', 'ตักบาตร', 'จุดประทีป', 'สังฆทาน'];
+      const isCustomAct = !stdActs.includes(slot.session);
+      body.innerHTML = `
+        <div class="mb-2">
+          <button type="button" class="btn btn-sm btn-light border rounded-3 fw-semibold" onclick="portalState.adminEventSubView='board'; renderEventRosterBody();">
+            <i class="bi bi-arrow-left me-1"></i>กลับกระดานจัดคิวอีเวนต์
+          </button>
+        </div>
+        <form class="bg-white rounded-4 border p-3.5 shadow-sm" onsubmit="submitEditEventSlot(event)">
+          <h6 class="fw-bold text-primary mb-3"><i class="bi bi-pencil-square me-1"></i>แก้ไขรอบงานธรรมยาตรา</h6>
+          <div class="mb-2.5">
+            <label class="form-label small fw-semibold text-muted" for="evEditDate">วันที่</label>
+            <input type="date" id="evEditDate" class="form-control form-control-modern" value="${escapeHtml(slot.dateStr || '')}" required>
+          </div>
+          <div class="mb-2.5">
+            <label class="form-label small fw-semibold text-muted" for="evEditLoc">ประเภททีม (แยกสีการ์ด)</label>
+            <select id="evEditLoc" class="form-select form-select-modern fw-semibold" onchange="onEvEditLocChange()">
+              <option value="studio" ${!isField ? 'selected' : ''}>🎙️ สตูดิโอ (โทนฟ้า — ห้องส่งสถานี)</option>
+              <option value="field" ${isField ? 'selected' : ''}>🚐 ภาคสนาม (โทนส้ม — เดินทางไปพื้นที่จริง)</option>
+            </select>
+          </div>
+          <div class="mb-2.5">
+            <label class="form-label small fw-semibold text-muted" for="evEditActivity">กิจกรรมหลัก</label>
+            <select id="evEditActivity" class="form-select form-select-modern fw-semibold" onchange="onEvEditActivityChange()" required>
+              ${stdActs.map(a => `<option value="${a}" ${slot.session === a ? 'selected' : ''}>${a}</option>`).join('')}
+              <option value="__other__" ${isCustomAct ? 'selected' : ''}>อื่นๆ (ระบุเอง)</option>
+            </select>
+          </div>
+          <div class="mb-2.5 ${isCustomAct ? '' : 'd-none'}" id="evEditActivityOtherWrap">
+            <label class="form-label small fw-semibold text-muted" for="evEditSessionOther">ระบุชื่อกิจกรรม <span class="text-danger">*</span></label>
+            <input type="text" id="evEditSessionOther" class="form-control form-control-modern" value="${isCustomAct ? escapeHtml(slot.session || '') : ''}" ${isCustomAct ? 'required' : ''} placeholder="พิมพ์ชื่อกิจกรรม...">
+          </div>
+          <div class="row g-2 mb-2.5">
+            <div class="col-6">
+              <label class="form-label small fw-semibold text-muted" for="evEditSTime">${isField ? 'เวลาเริ่ม / นัดรถออก' : 'เวลาเริ่ม'}</label>
+              <input type="time" id="evEditSTime" class="form-control form-control-modern" value="${escapeHtml(slot.startTime || '06:20')}" required>
+            </div>
+            <div class="col-6">
+              <label class="form-label small fw-semibold text-muted" for="evEditETime">${isField ? 'เวลาจบ / กลับถึง' : 'เวลาจบ'}</label>
+              <input type="time" id="evEditETime" class="form-control form-control-modern" value="${escapeHtml(slot.endTime || '07:30')}" required>
+            </div>
+          </div>
+          <div class="mb-3">
+            <label class="form-label small fw-semibold text-muted" for="evEditDetail">รายละเอียดเพิ่มเติม</label>
+            <textarea id="evEditDetail" rows="3" class="form-control form-control-modern" placeholder="สถานที่ / เส้นทาง / จุดนัดรถ / หมายเหตุ...">${escapeHtml(slot.detail || '')}</textarea>
+          </div>
+          <button type="submit" id="btnSaveEditEventSlot" class="btn btn-modern btn-modern-primary w-100">
+            <i class="bi bi-check2-circle"></i> บันทึกการแก้ไขรอบงาน
+          </button>
+        </form>`;
+      return;
+    }
+  }
+
   // Subview: Bulk Slot Generator
   if (portalState.adminEventSubView === 'bulkSlot') {
     const pickerVal = document.getElementById('monthPicker').value || '2027-01';
@@ -1572,6 +1636,7 @@ function renderEventRosterBody() {
             </div>
             <div class="d-flex align-items-center gap-1">
               ${stBadge}
+              <button type="button" class="btn btn-sm btn-link text-primary p-0 ms-1" title="แก้ไขรอบนี้" onclick="openEditEventSlot('${escapeHtml(s.id)}')"><i class="bi bi-pencil-square"></i></button>
               <button type="button" class="btn btn-sm btn-link text-danger p-0 ms-1" title="ลบรอบนี้" onclick="removeEventSlotById('${escapeHtml(s.id)}')"><i class="bi bi-trash3"></i></button>
             </div>
           </div>
@@ -1639,6 +1704,80 @@ function submitEventCampaignSettings(e) {
         renderEventRosterBody();
         showToast('บันทึกข้อมูลแคมเปญอีเวนต์แล้ว');
       }
+    });
+}
+
+function openEditEventSlot(slotId) {
+  portalState.editingSlotId = slotId;
+  portalState.adminEventSubView = 'editSlot';
+  renderEventRosterBody();
+}
+
+function onEvEditLocChange() {
+  const loc = document.getElementById('evEditLoc').value;
+  const actSel = document.getElementById('evEditActivity');
+  if (!actSel) return;
+  const prev = actSel.value;
+  const acts = loc === 'field'
+    ? ['ถวายภัตตาหาร', 'เดินธรรมยาตรา', 'ตักบาตร', 'จุดประทีป']
+    : ['ถวายภัตตาหาร', 'เดินธรรมยาตรา', 'ตักบาตร', 'จุดประทีป', 'สังฆทาน'];
+  actSel.innerHTML = acts.map(a => `<option value="${a}">${a}</option>`).join('') + '<option value="__other__">อื่นๆ (ระบุเอง)</option>';
+  if (acts.includes(prev) || prev === '__other__') actSel.value = prev;
+  onEvEditActivityChange();
+}
+
+function onEvEditActivityChange() {
+  const act = document.getElementById('evEditActivity').value;
+  const wrap = document.getElementById('evEditActivityOtherWrap');
+  const inp = document.getElementById('evEditSessionOther');
+  if (!wrap) return;
+  const isOther = (act === '__other__');
+  wrap.classList.toggle('d-none', !isOther);
+  if (inp) {
+    inp.required = isOther;
+    if (isOther) setTimeout(() => inp.focus(), 60);
+  }
+}
+
+function submitEditEventSlot(e) {
+  e.preventDefault();
+  const actVal = document.getElementById('evEditActivity').value;
+  const session = actVal === '__other__'
+    ? document.getElementById('evEditSessionOther').value.trim()
+    : actVal;
+  if (!session) {
+    showToast('กรุณาระบุชื่อกิจกรรม', 'warning');
+    return;
+  }
+  const slot = {
+    id: portalState.editingSlotId,
+    dateStr: document.getElementById('evEditDate').value,
+    locType: document.getElementById('evEditLoc').value,
+    session,
+    startTime: document.getElementById('evEditSTime').value,
+    endTime: document.getElementById('evEditETime').value,
+    airTime: '',
+    detail: document.getElementById('evEditDetail').value.trim()
+  };
+  const btn = document.getElementById('btnSaveEditEventSlot');
+  if (btn) btn.disabled = true;
+
+  callGasApi('saveEventSlot', { slot })
+    .then(res => {
+      if (btn) btn.disabled = false;
+      if (res && res.success) {
+        portalState.eventCampaign = res.eventCampaign;
+        portalState.adminEventSubView = 'board';
+        renderStudioHubCounts();
+        renderEventRosterBody();
+        showToast(res.message || 'แก้ไขรอบงานเรียบร้อยแล้ว ✓');
+      } else {
+        showToast((res && res.message) || 'แก้ไขไม่สำเร็จ', 'error');
+      }
+    })
+    .catch(err => {
+      if (btn) btn.disabled = false;
+      showToast('เกิดข้อผิดพลาด: ' + err.message, 'error');
     });
 }
 
