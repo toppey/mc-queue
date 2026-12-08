@@ -19,7 +19,8 @@
   <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.2/dist/css/bootstrap.min.css" rel="stylesheet">
   <link href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.1/font/bootstrap-icons.css" rel="stylesheet">
   <link href="https://cdnjs.cloudflare.com/ajax/libs/cropperjs/1.6.1/cropper.min.css" rel="stylesheet">
-  <link href="styles.css?v=22" rel="stylesheet">
+  <link href="styles.css?v=33" rel="stylesheet">
+  <link href="portal.css?v=33" rel="stylesheet">
 
   <script src="https://cdnjs.cloudflare.com/ajax/libs/html2canvas/1.4.1/html2canvas.min.js"></script>
   <script src="https://cdnjs.cloudflare.com/ajax/libs/cropperjs/1.6.1/cropper.min.js"></script>
@@ -39,9 +40,45 @@
       <img src="Qmc_iCon.png?v=3" alt="จัดคิว MC">
     </div>
     <h4 class="fw-bold text-center text-dark mb-1">เข้าสู่ระบบจัดคิว MC</h4>
-    <p class="text-muted text-center small mb-4">กรุณาเข้าสู่ระบบด้วยอีเมลทีมงาน เพื่อบันทึกประวัติผู้เพิ่มและแก้ไขคิว</p>
+    <p class="text-muted text-center small mb-3">สำหรับพิธีกรและทีมงานจัดคิวสถานี DMC</p>
 
-    <form id="loginForm" onsubmit="handleEmailLogin(event)">
+    <!-- 2-Tab Role Switcher -->
+    <div class="bg-light p-1 rounded-3 border d-flex gap-1 mb-3">
+      <button type="button" id="authTabMc" class="btn btn-sm flex-grow-1 fw-bold rounded-2 btn-primary" onclick="switchAuthLoginTab('mc')">
+        <i class="bi bi-mic-fill me-1"></i>พิธีกร (MC)
+      </button>
+      <button type="button" id="authTabTeam" class="btn btn-sm flex-grow-1 fw-bold rounded-2 btn-light text-secondary" onclick="switchAuthLoginTab('team')">
+        <i class="bi bi-sliders me-1"></i>ทีมงาน
+      </button>
+    </div>
+
+    <!-- Tab 1: MC Phone + Birth DDMM Login (Default) -->
+    <form id="mcPhoneLoginForm" onsubmit="handleMcPhoneLogin(event)">
+      <div class="mb-2.5">
+        <label for="mcLoginPhone" class="form-label small fw-semibold text-muted">เบอร์โทรศัพท์ของคุณ</label>
+        <div class="input-group">
+          <span class="input-group-text bg-white border-end-0 text-primary"><i class="bi bi-telephone-fill"></i></span>
+          <input type="tel" id="mcLoginPhone" class="form-control form-control-modern border-start-0 ps-0 bg-white" placeholder="เช่น 0812345678" required autocomplete="tel">
+        </div>
+      </div>
+
+      <div class="mb-3">
+        <label for="mcLoginBirth" class="form-label small fw-semibold text-muted">วัน/เดือนเกิด 4 หลัก (เพื่อยืนยันตัวตน)</label>
+        <div class="input-group">
+          <span class="input-group-text bg-white border-end-0 text-primary"><i class="bi bi-cake2-fill"></i></span>
+          <input type="tel" id="mcLoginBirth" class="form-control form-control-modern border-start-0 ps-0 bg-white" maxlength="5" placeholder="เช่น 12 พ.ค. กรอก 1205" autocomplete="off">
+        </div>
+      </div>
+
+      <div id="mcLoginErrorAlert" class="alert alert-danger py-2 px-3 small rounded-3 d-none mb-3"></div>
+
+      <button type="submit" id="btnMcPhoneLogin" class="btn btn-modern btn-modern-primary w-100 py-2 fs-6">
+        <i class="bi bi-box-arrow-in-right"></i> เข้าสู่ระบบพิธีกร
+      </button>
+    </form>
+
+    <!-- Tab 2: Studio Team Email Login -->
+    <form id="loginForm" class="d-none" onsubmit="handleEmailLogin(event)">
       <div class="mb-3">
         <label for="loginEmailInput" class="form-label small fw-semibold text-muted">อีเมลทีมงาน (Email)</label>
         <div class="input-group">
@@ -61,12 +98,22 @@
       <div id="loginErrorAlert" class="alert alert-danger py-2 px-3 small rounded-3 d-none mb-3"></div>
 
       <button type="submit" id="btnLoginSubmit" class="btn btn-modern btn-modern-primary w-100 py-2 fs-6">
-        <i class="bi bi-box-arrow-in-right"></i> เข้าสู่ระบบ
+        <i class="bi bi-box-arrow-in-right"></i> เข้าสู่ระบบทีมงาน
       </button>
     </form>
 
+    <!-- Quick 1-Tap Login Switcher (Shown ONLY in Local Demo ?demo=1) -->
+    <div id="demoQuickLoginBox" class="mt-3 p-2.5 rounded-3 bg-light border d-none">
+      <div class="text-muted fw-bold mb-1.5 text-center" style="font-size: 0.72rem;">🧪 ข้อมูลทดสอบ Local (แตะเพื่อเข้าทันที หรือลองพิมพ์เอง):</div>
+      <div class="d-flex flex-wrap gap-1 justify-content-center mb-1.5">
+        <button type="button" class="btn btn-sm btn-outline-success rounded-pill px-2.5 fw-semibold" style="font-size:0.74rem;" onclick="quickDemoMcPhone('0812345678','1205')">🎙️ จอร์จ (0812345678 / 1205)</button>
+        <button type="button" class="btn btn-sm btn-outline-success rounded-pill px-2.5 fw-semibold" style="font-size:0.74rem;" onclick="quickDemoMcPhone('0898765432','2008')">🎙️ แพรว (0898765432 / 2008)</button>
+        <button type="button" class="btn btn-sm btn-outline-primary rounded-pill px-2.5 fw-semibold" style="font-size:0.74rem;" onclick="quickDemoLogin('top@dmc.tv')">🛠️ ทีมงาน Admin</button>
+      </div>
+    </div>
+
     <div class="text-center text-muted mt-3" style="font-size: 0.76rem;">
-      <i class="bi bi-shield-check text-primary me-1"></i>ระบบจะจดจำการเข้าสู่ระบบในเครื่องนี้ไว้ 30 วัน
+      <i class="bi bi-shield-check text-primary me-1"></i>ระบบจะจดจำการเข้าสู่ระบบในเครื่องนี้ไว้ 60 วัน
     </div>
   </div>
 </div>
@@ -84,11 +131,17 @@
         </div>
 
         <div class="d-flex align-items-center gap-2">
-          <button class="btn btn-toolbar-glass desktop-only-btn" onclick="openSmartFinder()">
+          <button class="btn btn-toolbar-glass desktop-only-btn team-only-toolbar-btn" onclick="openSmartFinder()">
             <i class="bi bi-search"></i> ค้นหาคิว/วิทยากร
           </button>
-          <button class="btn btn-toolbar-white desktop-only-btn" onclick="openHostDirectory()">
+          <button class="btn btn-toolbar-white desktop-only-btn team-only-toolbar-btn" onclick="openHostDirectory()">
             <i class="bi bi-person-lines-fill text-primary"></i> สมุดรายชื่อพิธีกร
+          </button>
+
+          <!-- Notification Bell -->
+          <button type="button" class="notif-bell-btn" onclick="openNotificationsModal()" title="ศูนย์การแจ้งเตือน" aria-label="การแจ้งเตือน">
+            <i class="bi bi-bell-fill"></i>
+            <span id="notifBadgeDot" class="notif-badge-dot d-none">0</span>
           </button>
 
           <!-- User Profile Dropdown -->
@@ -103,7 +156,17 @@
                 <div class="text-muted text-truncate" style="font-size: 0.76rem;" id="menuUserEmail">-</div>
                 <span class="badge bg-primary bg-opacity-10 text-primary mt-1" id="menuUserRole" style="font-size: 0.7rem;">Editor</span>
               </li>
-              <li>
+              <li id="menuPreviewMcItem">
+                <button class="dropdown-item rounded-3 py-2 small" type="button" onclick="togglePreviewMcMode()">
+                  <i class="bi bi-eye-fill text-info me-2"></i>มุมมองพิธีกร
+                </button>
+              </li>
+              <li id="menuStudioContactItem">
+                <button class="dropdown-item rounded-3 py-2 small" type="button" onclick="openStudioContactModal()">
+                  <i class="bi bi-telephone-inbound-fill text-success me-2"></i>ตั้งค่าเบอร์โทรทีมงาน
+                </button>
+              </li>
+              <li id="menuActivityLogsItem">
                 <button class="dropdown-item rounded-3 py-2 small" type="button" onclick="openActivityLogModal()">
                   <i class="bi bi-clock-history text-primary me-2"></i>ประวัติการแก้ไขล่าสุด
                 </button>
@@ -205,6 +268,29 @@
 
     <!-- Scrollable Content Area -->
     <div class="scroll-content-area">
+      <!-- Studio Hub Quick Bar (Admin / Editor — Concise Mobile-Friendly Pills) -->
+      <div id="studioHubBar" class="studio-hub-bar no-print d-none">
+        <button type="button" class="hub-action-pill" onclick="openConfirmTrackerModal()">
+          <i class="bi bi-check2-square text-success"></i>
+          <span>ยืนยันคิว</span>
+          <span id="hubConfirmCountBadge" class="hub-notif-num bg-danger text-white d-none">0</span>
+        </button>
+        <button type="button" class="hub-action-pill" onclick="openEventRosterModal()">
+          <i class="bi bi-calendar-range text-primary"></i>
+          <span id="hubEventShortLabel">ธรรมยาตรา</span>
+          <span id="hubEventCountBadge" class="hub-notif-num bg-primary text-white d-none">0</span>
+        </button>
+        <button type="button" class="hub-action-pill" onclick="openNewsBroadcastModal()">
+          <i class="bi bi-megaphone-fill text-warning"></i>
+          <span>ข่าว</span>
+          <span id="hubNewsCountBadge" class="hub-notif-num bg-warning text-dark d-none">0</span>
+        </button>
+        <button type="button" class="hub-action-pill" onclick="togglePreviewMcMode(true)">
+          <i class="bi bi-eye-fill text-secondary"></i>
+          <span>มุมมองพิธีกร</span>
+        </button>
+      </div>
+
       <!-- Interactive Legend Filter Bar -->
       <div class="legend-bar no-print" id="legendBar">
         <span class="legend-chip active" data-program="รวมทุกรายการ" onclick="selectLegendProgram('รวมทุกรายการ')">
@@ -267,10 +353,13 @@
       </div>
     </div>
 
+    <!-- MC Personal Portal Container (Shown when Role == MC or Admin Previews MC) -->
+    <div id="mcPortalView" class="d-none"></div>
+
   </div>
 </div>
 
-<!-- Mobile Bottom Navigation Bar -->
+<!-- Mobile Bottom Navigation Bar (Studio Team) -->
 <nav class="mobile-bottom-nav no-print">
   <button class="nav-tab-btn" id="navTabSearch" onclick="openSmartFinder()">
     <i class="bi bi-search"></i>
@@ -288,6 +377,11 @@
     <i class="bi bi-person-lines-fill"></i>
     <span>รายชื่อ</span>
   </button>
+</nav>
+
+<!-- Dedicated MC Portal Bottom Navigation Bar -->
+<nav id="mcPortalBottomNav" class="mc-portal-bottom-nav no-print d-none">
+  <div id="mcPortalNavInner" class="mc-portal-nav-inner"></div>
 </nav>
 
 <!-- Modal 1: Smart Finder -->
@@ -340,8 +434,9 @@
         <!-- การ์ดชื่อรายการ + เวลา + รายละเอียดทั้งหมด -->
         <div id="qdHeroCard" class="qd-hero-card mb-3">
           <h4 class="fw-bold m-0 qd-program-title" id="qdProgramTitle"></h4>
-          <div class="mt-2">
+          <div class="mt-2 d-flex align-items-center flex-wrap gap-2">
             <span id="qdTimeBadge" class="qd-time-pill"><i class="bi bi-clock me-1"></i><span></span></span>
+            <span id="qdLocationBadge" class="ev-loc-badge-field d-none">🚐 ภาคสนาม</span>
           </div>
           <div id="qdMetaDetails" class="qd-meta-details mt-3 d-none">
             <div id="qdProgramSubtitle" class="qd-meta-line d-none"></div>
@@ -353,6 +448,7 @@
               <span id="qdNoteText" style="white-space: pre-wrap;"></span>
             </div>
           </div>
+          <div id="qdScriptBlock" class="mt-3 d-none"></div>
         </div>
 
         <!-- การ์ดรายชื่อพิธีกร + ผู้บันทึกล่าสุด -->
@@ -526,9 +622,37 @@
           </div>
         </div>
 
-        <div class="mb-2">
+        <div class="mb-2.5">
+          <label class="form-label fw-semibold small text-muted" for="qaLocationType">สถานที่ / ประเภททีมงาน</label>
+          <select id="qaLocationType" class="form-select form-select-modern fw-semibold" onchange="updateLiveConflictBanner()">
+            <option value="studio">🎙️ สตูดิโอ (ห้องส่งสถานีปกติ)</option>
+            <option value="field">🚐 ภาคสนาม (เดินทางนอกสถานที่ — ไม่บล็อกเวลาห้องส่งสตูดิโอ)</option>
+          </select>
+        </div>
+
+        <div class="mb-2.5">
           <label class="form-label fw-semibold small text-muted">หมายเหตุ / รายละเอียดเพิ่มเติม</label>
           <input type="text" id="qaNote" class="form-control form-control-modern" placeholder="เช่น สัมภาษณ์สด, เปิดเทปบันทึก, ลิงก์ Zoom...">
+        </div>
+
+        <!-- แนบบทรายการ (Script Attachment) -->
+        <div class="p-2.5 rounded-3 bg-light border mb-2">
+          <div class="d-flex justify-content-between align-items-center flex-wrap gap-2 mb-2">
+            <span class="small fw-bold text-primary"><i class="bi bi-file-earmark-text-fill me-1"></i>แนบบทรายการให้พิธีกรเปิดดู/ดาวน์โหลด (ไม่บังคับ)</span>
+            <button type="button" class="btn btn-sm btn-white bg-white border rounded-pill px-2.5 fw-semibold" style="font-size:0.75rem;" onclick="document.getElementById('qaScriptFileInput').click()">
+              <i class="bi bi-paperclip me-1"></i>เลือกไฟล์บท
+            </button>
+            <input type="file" id="qaScriptFileInput" class="d-none" accept=".txt,.md,.pdf,.doc,.docx" onchange="onQaScriptFilePicked(this)">
+          </div>
+          <div class="row g-2 mb-2">
+            <div class="col-md-5">
+              <input type="text" id="qaScriptName" class="form-control form-control-modern bg-white" placeholder="ชื่อไฟล์บท เช่น บทรายการ_ตอน1.pdf">
+            </div>
+            <div class="col-md-7">
+              <input type="url" id="qaScriptUrl" class="form-control form-control-modern bg-white" placeholder="ลิงก์ Google Docs / Drive (ถ้ามี)">
+            </div>
+          </div>
+          <textarea id="qaScriptContent" class="form-control form-control-modern bg-white" rows="2" placeholder="หรือวางข้อความสคริปต์ย่อ / ลำดับคิวรายการเพื่อให้พิธีกรเปิดอ่านบนมือถือได้ทันที..."></textarea>
         </div>
 
         <div id="qaConflictWarning" class="alert alert-warning py-2 px-3 small rounded-3 d-none mt-2 mb-0"></div>
@@ -854,6 +978,17 @@
                 <div class="rounded-circle bg-primary bg-opacity-10 text-primary d-flex align-items-center justify-content-center me-2" style="width: 32px; height: 32px; flex-shrink: 0;"><i class="bi bi-facebook"></i></div>
                 <div><span class="text-muted small d-block" style="line-height:1;">Facebook</span><span id="vpFacebook" class="text-dark fw-medium"></span></div>
               </div>
+              <div id="vpMagicLinkBox" class="mt-3 pt-2.5 border-top d-none">
+                <div class="small fw-semibold text-primary mb-1.5"><i class="bi bi-link-45deg me-1"></i>ลิงก์ส่วนตัวเข้าพอร์ทัลพิธีกร (แตะครั้งเดียวเข้าได้เลย)</div>
+                <div class="d-flex gap-2">
+                  <button type="button" class="btn btn-sm btn-modern btn-modern-primary flex-grow-1" onclick="copyHostMagicLink()">
+                    <i class="bi bi-clipboard-check"></i> คัดลอกลิงก์ส่ง LINE
+                  </button>
+                  <button type="button" class="btn btn-sm btn-modern btn-modern-light" onclick="resetCurrentHostMagicLink()" title="สร้างลิงก์ใหม่ (ยกเลิกลิงก์เดิม)">
+                    <i class="bi bi-arrow-repeat"></i>
+                  </button>
+                </div>
+              </div>
             </div>
 
             <div class="bg-white p-3 rounded-4 border shadow-sm" style="font-size: 0.96rem;">
@@ -981,11 +1116,15 @@
               <input type="text" id="tuName" class="form-control form-control-modern" placeholder="ชื่อเล่น / ชื่อแสดง" required>
             </div>
             <div class="col-md-4">
-              <select id="tuRole" class="form-select form-select-modern">
+              <select id="tuRole" class="form-select form-select-modern" onchange="onTuRoleChange()">
                 <option value="Editor">Editor (เพิ่ม/แก้ไขคิวได้)</option>
                 <option value="Admin">Admin (จัดการทีมได้)</option>
+                <option value="MC">MC (พอร์ทัลพิธีกร)</option>
                 <option value="Viewer">Viewer (ดูอย่างเดียว)</option>
               </select>
+            </div>
+            <div class="col-12 d-none" id="tuHostLinkWrap">
+              <select id="tuHostSelect" class="form-select form-select-modern bg-primary bg-opacity-10 border-primary border-opacity-25 fw-semibold"></select>
             </div>
             <div class="col-md-5">
               <input type="text" id="tuPasscode" class="form-control form-control-modern" placeholder="รหัสผ่าน/PIN (เว้นว่างได้ถ้าไม่ต้องการ)">
@@ -1204,7 +1343,258 @@
   </div>
 </div>
 
+<!-- Modal 10: ศูนย์การแจ้งเตือน (Notifications Center) -->
+<div class="modal fade" id="notificationsModal" tabindex="-1">
+  <div class="modal-dialog modal-dialog-centered modal-dialog-scrollable">
+    <div class="modal-content">
+      <div class="modal-header navy-modal-header">
+        <h5 class="modal-title fw-bold text-white m-0"><i class="bi bi-bell-fill me-2"></i>การแจ้งเตือน</h5>
+        <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+      </div>
+      <div class="modal-body p-3 bg-light d-flex flex-column gap-2" id="notificationsListBody"></div>
+      <div class="modal-footer navy-modal-footer modal-nav-footer p-0">
+        <div class="modal-nav-bar">
+          <button type="button" class="modal-nav-btn" onclick="markAllMyNotificationsRead()">
+            <i class="bi bi-check2-all"></i>
+            <span>อ่านทั้งหมดแล้ว</span>
+          </button>
+          <button type="button" class="modal-nav-btn modal-nav-btn-primary" data-bs-dismiss="modal">
+            <i class="bi bi-x-lg"></i>
+            <span>ปิด</span>
+          </button>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- Modal 11: เปิดอ่าน / ดาวน์โหลดบทรายการ (Script Viewer) -->
+<div class="modal fade" id="scriptViewerModal" tabindex="-1">
+  <div class="modal-dialog modal-dialog-centered modal-dialog-scrollable">
+    <div class="modal-content">
+      <div class="modal-header navy-modal-header">
+        <div class="d-flex flex-column min-w-0 pe-2">
+          <h5 class="modal-title fw-bold text-white m-0 text-truncate" id="svModalTitle">บทรายการ</h5>
+          <div class="small text-white-50 mt-1 text-truncate" id="svFileName"></div>
+        </div>
+        <button type="button" class="btn-close flex-shrink-0" data-bs-dismiss="modal"></button>
+      </div>
+      <div class="modal-body p-3 p-md-4 bg-light">
+        <div id="svContentBox" class="bg-white rounded-4 border p-3.5 shadow-sm text-dark" style="white-space: pre-wrap; line-height: 1.65; font-size: 0.95rem;"></div>
+      </div>
+      <div class="modal-footer navy-modal-footer modal-nav-footer p-0">
+        <div class="modal-nav-bar">
+          <button type="button" class="modal-nav-btn" data-bs-dismiss="modal">
+            <i class="bi bi-x-lg"></i>
+            <span>ปิด</span>
+          </button>
+          <button type="button" class="modal-nav-btn modal-nav-btn-primary" id="btnSvDownload">
+            <i class="bi bi-download"></i>
+            <span>เปิดลิงก์ / ดาวน์โหลดบท</span>
+          </button>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- Modal 12: แจ้งยกเลิก / ติดภารกิจ (โทรแจ้งทีมงานโดยตรงเท่านั้น) -->
+<div class="modal fade" id="declineQueueModal" tabindex="-1">
+  <div class="modal-dialog modal-dialog-centered modal-confirm-dialog">
+    <div class="modal-content">
+      <div class="modal-header navy-modal-header">
+        <h6 class="modal-title fw-bold text-white m-0"><i class="bi bi-telephone-outbound-fill me-2"></i>แจ้งยกเลิก / ติดภารกิจ</h6>
+        <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+      </div>
+      <div class="modal-body p-3.5 bg-light">
+        <div class="p-2.5 rounded-3 bg-white border mb-3">
+          <div class="small text-muted">คิวงานที่ต้องการแจ้งเปลี่ยนแปลง:</div>
+          <div class="fw-bold text-dark mt-0.5" id="dqProgramLabel"></div>
+        </div>
+        <div class="p-3 rounded-4 bg-white border text-center">
+          <div class="rounded-circle bg-success bg-opacity-10 text-success d-inline-flex align-items-center justify-content-center mb-2" style="width:50px;height:50px;">
+            <i class="bi bi-telephone-fill fs-4"></i>
+          </div>
+          <div class="fw-bold text-dark mb-1">กรุณาโทรแจ้งทีมงานจัดคิวโดยตรง</div>
+          <div class="small text-muted mb-3">เพื่อความรวดเร็วในการจัดหาพิธีกรทดแทน การยกเลิกหรือปรับเปลี่ยนคิวในระบบจะดำเนินการโดยทีมงานเท่านั้นครับ</div>
+          <div class="p-2.5 rounded-3 bg-light border mb-3">
+            <div class="small text-muted" id="dqTeamContactName">ทีมจัดคิวสตูดิโอ DMC</div>
+            <div class="fs-5 fw-bold text-success" id="dqTeamContactPhone">081-234-5678</div>
+          </div>
+          <a id="btnCallTeamToCancel" href="tel:0812345678" class="btn btn-modern btn-success w-100 py-2.5 fw-bold text-white fs-6">
+            <i class="bi bi-telephone-fill me-1"></i> โทรออกหาทีมงานทันที
+          </a>
+        </div>
+      </div>
+      <div class="modal-footer navy-modal-footer modal-nav-footer p-0">
+        <div class="modal-nav-bar">
+          <button type="button" class="modal-nav-btn modal-nav-btn-primary" data-bs-dismiss="modal">
+            <i class="bi bi-x-lg"></i>
+            <span>ปิดหน้าต่าง</span>
+          </button>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- Modal 13: ติดตามสถานะการยืนยันคิวพิธีกร (Admin / Editor Confirm Tracker) -->
+<div class="modal fade" id="confirmTrackerModal" tabindex="-1">
+  <div class="modal-dialog modal-lg modal-dialog-centered modal-dialog-scrollable">
+    <div class="modal-content">
+      <div class="modal-header navy-modal-header">
+        <div class="d-flex flex-column min-w-0 pe-2">
+          <h5 class="modal-title fw-bold text-white m-0"><i class="bi bi-check2-square me-2"></i>ติดตามการยืนยันคิวพิธีกร</h5>
+          <div class="small text-white-50 mt-1">ตรวจสอบคิวที่ยืนยันแล้ว รอยืนยัน หรือแจ้งติดภารกิจ พร้อมกดส่งแจ้งเตือน</div>
+        </div>
+        <button type="button" class="btn-close flex-shrink-0" data-bs-dismiss="modal"></button>
+      </div>
+      <div class="modal-body p-3 p-md-4 bg-light" id="confirmTrackerBody"></div>
+      <div class="modal-footer navy-modal-footer modal-nav-footer p-0">
+        <div class="modal-nav-bar">
+          <button type="button" class="modal-nav-btn modal-nav-btn-primary" data-bs-dismiss="modal">
+            <i class="bi bi-x-lg"></i>
+            <span>ปิดหน้าต่าง</span>
+          </button>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- Modal 14: กระดานจัดคิวอีเวนต์ 1 เดือน (1-Month Event Roster Manager) -->
+<div class="modal fade" id="eventRosterModal" tabindex="-1">
+  <div class="modal-dialog modal-xl modal-dialog-centered modal-dialog-scrollable">
+    <div class="modal-content">
+      <div class="modal-header navy-modal-header">
+        <div class="d-flex flex-column min-w-0 pe-2">
+          <h5 class="modal-title fw-bold text-white m-0"><i class="bi bi-calendar-range me-2"></i>ระบบลงชื่อ &amp; จัดคิวอีเวนต์พิเศษ 1 เดือน</h5>
+          <div class="small text-white-50 mt-1">เปิด/ปิดโหมดอีเวนต์ แยกการ์ดทีมสตูดิโอ 🟦 และทีมภาคสนาม 🟧 พร้อมคัดเลือกพิธีกรลงตารางหลัก</div>
+        </div>
+        <button type="button" class="btn-close flex-shrink-0" data-bs-dismiss="modal"></button>
+      </div>
+      <div class="modal-body p-3 p-md-4 bg-light" id="eventRosterBody"></div>
+      <div class="modal-footer navy-modal-footer modal-nav-footer p-0">
+        <div class="modal-nav-bar">
+          <button type="button" class="modal-nav-btn" data-bs-dismiss="modal">
+            <i class="bi bi-x-lg"></i>
+            <span>ปิด</span>
+          </button>
+          <button type="button" class="modal-nav-btn modal-nav-btn-primary" onclick="syncAssignedEventSlotsToMaster()">
+            <i class="bi bi-cloud-check-fill"></i>
+            <span>ยืนยัน &amp; Sync คิวที่จัดลงตารางหลัก</span>
+          </button>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- Modal 15: ส่งประกาศและข่าวสารประชาสัมพันธ์ (Station News Broadcast) -->
+<div class="modal fade" id="newsBroadcastModal" tabindex="-1">
+  <div class="modal-dialog modal-lg modal-dialog-centered modal-dialog-scrollable">
+    <div class="modal-content">
+      <div class="modal-header navy-modal-header">
+        <h5 class="modal-title fw-bold text-white m-0"><i class="bi bi-megaphone-fill me-2"></i>ประกาศข่าวสารถึงพิธีกร</h5>
+        <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+      </div>
+      <div class="modal-body p-3 p-md-4 bg-light">
+        <form id="newsBroadcastForm" class="bg-white p-3.5 rounded-4 border shadow-sm mb-3" onsubmit="submitNewAnnouncement(event)">
+          <div class="fw-bold text-primary small mb-2"><i class="bi bi-plus-circle-fill me-1"></i>สร้างประกาศใหม่ (แจ้งเตือนเข้าพอร์ทัลพิธีกรทันที)</div>
+          <div class="row g-2 mb-2">
+            <div class="col-md-4">
+              <select id="nbTag" class="form-select form-select-modern fw-semibold">
+                <option value="สำคัญ">สำคัญ (ปักหมุดด้านบน)</option>
+                <option value="เปิดลงชื่อ">เปิดลงชื่ออีเวนต์</option>
+                <option value="ทั่วไป">ข่าวสารทั่วไป</option>
+              </select>
+            </div>
+            <div class="col-md-8">
+              <input type="text" id="nbTitle" class="form-control form-control-modern" placeholder="หัวข้อประกาศ..." required>
+            </div>
+          </div>
+          <div class="mb-2">
+            <textarea id="nbBody" class="form-control form-control-modern" rows="3" placeholder="รายละเอียดข่าวสาร การแต่งกาย หรือการนัดหมาย..." required></textarea>
+          </div>
+          <div class="row g-2 mb-3">
+            <div class="col-md-5">
+              <input type="text" id="nbAttachName" class="form-control form-control-modern" placeholder="ชื่อเอกสารแนบ (ถ้ามี)">
+            </div>
+            <div class="col-md-7">
+              <input type="url" id="nbAttachUrl" class="form-control form-control-modern" placeholder="ลิงก์ไฟล์แนบ / Google Drive (ถ้ามี)">
+            </div>
+          </div>
+          <button type="submit" class="btn btn-modern btn-modern-primary w-100">
+            <i class="bi bi-send-fill"></i> โพสต์ข่าวสารและแจ้งเตือนพิธีกรทุกคน
+          </button>
+        </form>
+
+        <div class="small fw-bold text-secondary mb-2 px-1">ประกาศที่เผยแพร่อยู่ (พร้อมยอดกดรับทราบ)</div>
+        <div id="newsBroadcastList" class="d-flex flex-column gap-2"></div>
+      </div>
+      <div class="modal-footer navy-modal-footer modal-nav-footer p-0">
+        <div class="modal-nav-bar">
+          <button type="button" class="modal-nav-btn modal-nav-btn-primary" data-bs-dismiss="modal">
+            <i class="bi bi-x-lg"></i>
+            <span>ปิดหน้าต่าง</span>
+          </button>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- Modal 16: สถิติภาพรวมสตูดิโอและสมดุลภาระงานพิธีกร (Studio Analytics) -->
+<div class="modal fade" id="studioStatsModal" tabindex="-1">
+  <div class="modal-dialog modal-lg modal-dialog-centered modal-dialog-scrollable">
+    <div class="modal-content">
+      <div class="modal-header navy-modal-header">
+        <h5 class="modal-title fw-bold text-white m-0"><i class="bi bi-bar-chart-line-fill me-2"></i>สถิติภาพรวมสตูดิโอ &amp; สมดุลงานพิธีกร</h5>
+        <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+      </div>
+      <div class="modal-body p-3 p-md-4 bg-light" id="studioStatsBody"></div>
+      <div class="modal-footer navy-modal-footer modal-nav-footer p-0">
+        <div class="modal-nav-bar">
+          <button type="button" class="modal-nav-btn modal-nav-btn-primary" data-bs-dismiss="modal">
+            <i class="bi bi-x-lg"></i>
+            <span>ปิดหน้าต่าง</span>
+          </button>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- Modal 17: ตั้งค่าเบอร์โทรศัพท์ติดต่อทีมงาน (สำหรับปุ่มโทรแจ้งยกเลิกคิว) -->
+<div class="modal fade" id="studioContactModal" tabindex="-1">
+  <div class="modal-dialog modal-dialog-centered modal-confirm-dialog">
+    <div class="modal-content">
+      <div class="modal-header navy-modal-header">
+        <h6 class="modal-title fw-bold text-white m-0"><i class="bi bi-telephone-inbound-fill me-2"></i>ตั้งค่าเบอร์โทรติดต่อทีมงาน</h6>
+        <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+      </div>
+      <div class="modal-body p-3.5 bg-light">
+        <form id="studioContactForm" onsubmit="submitStudioContact(event)">
+          <div class="small text-muted mb-3">เบอร์นี้จะถูกใช้เมื่อพิธีกรกดปุ่ม <strong>"ยกเลิก / ติดภารกิจ"</strong> เพื่อโทรออกแจ้งทีมงานโดยตรงครับ</div>
+          <div class="mb-2.5">
+            <label for="scNameInput" class="form-label small fw-semibold text-muted">ชื่อผู้ประสานงาน / ทีมงาน</label>
+            <input type="text" id="scNameInput" class="form-control form-control-modern bg-white" placeholder="เช่น ทีมจัดคิวสตูดิโอ DMC (คุณท็อป)" required>
+          </div>
+          <div class="mb-3">
+            <label for="scPhoneInput" class="form-label small fw-semibold text-muted">เบอร์โทรศัพท์ทีมงาน <span class="text-danger">*</span></label>
+            <input type="tel" id="scPhoneInput" class="form-control form-control-modern bg-white" placeholder="เช่น 081-234-5678" required>
+          </div>
+          <button type="submit" id="btnSaveStudioContact" class="btn btn-modern btn-modern-primary w-100">
+            <i class="bi bi-check2-circle"></i> บันทึกเบอร์ติดต่อทีมงาน
+          </button>
+        </form>
+      </div>
+    </div>
+  </div>
+</div>
+
 <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.2/dist/js/bootstrap.bundle.min.js"></script>
-<script src="app.js?v=25"></script>
+<script src="app.js?v=36"></script>
+<script src="portal.js?v=36"></script>
 </body>
 </html>
