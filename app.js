@@ -53,6 +53,7 @@ const DEFAULT_PROGRAMS_CONFIG = [
 
 // Application State
 let currentUser = null;
+let currentSessionToken = '';
 let allMonthData = {};       // คิวทั้งหมดในเดือนที่โหลด (ทุกรายการ)
 let filteredMonthData = {};  // คิวที่ผ่านตัวกรองรายการปัจจุบัน
 let renderedItemsLookup = {}; // แผนที่ itemKey -> item object (ป้องกัน inline JSON ใน onclick)
@@ -311,7 +312,7 @@ function timeToMinutes(tStr) {
 }
 
 function isViewerRole() {
-  return currentUser && currentUser.role === 'Viewer';
+  return currentUser && (currentUser.role === 'Viewer' || currentUser.role === 'MC');
 }
 
 // ============================================================================
@@ -319,20 +320,31 @@ function isViewerRole() {
 // ============================================================================
 
 function getStoredToken() {
-  try { return localStorage.getItem(STORAGE_TOKEN_KEY) || ''; } catch (e) { return ''; }
+  if (currentSessionToken) return currentSessionToken;
+  try {
+    return sessionStorage.getItem(STORAGE_TOKEN_KEY) || localStorage.getItem(STORAGE_TOKEN_KEY) || '';
+  } catch (e) {
+    return '';
+  }
 }
 
 function saveSession(token, user) {
+  currentSessionToken = token;
   currentUser = user;
   try {
+    sessionStorage.setItem(STORAGE_TOKEN_KEY, token);
+    sessionStorage.setItem(STORAGE_USER_KEY, JSON.stringify(user));
     localStorage.setItem(STORAGE_TOKEN_KEY, token);
     localStorage.setItem(STORAGE_USER_KEY, JSON.stringify(user));
   } catch (e) {}
 }
 
 function clearSession() {
+  currentSessionToken = '';
   currentUser = null;
   try {
+    sessionStorage.removeItem(STORAGE_TOKEN_KEY);
+    sessionStorage.removeItem(STORAGE_USER_KEY);
     localStorage.removeItem(STORAGE_TOKEN_KEY);
     localStorage.removeItem(STORAGE_USER_KEY);
   } catch (e) {}
@@ -346,7 +358,7 @@ const IS_LOCAL_HOST =
 
 const IS_LOCAL_DEMO =
   IS_LOCAL_HOST &&
-  new URLSearchParams(window.location.search).get('demo') === '1';
+  (window.location.port === '8088' || new URLSearchParams(window.location.search).get('demo') === '1');
 
 function createLocalDemoBackend() {
   const now = new Date();
@@ -571,12 +583,25 @@ const localDemoApi = IS_LOCAL_DEMO ? createLocalDemoBackend() : null;
 async function callGasApi(action, params = {}) {
   const token = getStoredToken();
   const payloadParams = { ...params };
-  if (token && action !== 'loginWithEmail') {
+  const isPublicAuthAction = (
+    action === 'loginWithEmail' ||
+    action === 'loginMcWithPhone' ||
+    action === 'loginWithMagicKey' ||
+    action === 'getPublicHostsForRegister' ||
+    action === 'registerMcUser'
+  );
+  if (token && !isPublicAuthAction) {
     payloadParams.token = token;
   }
 
   const apiEndpoint = IS_LOCAL_DEMO ? (window.location.origin + '/local-api') : GAS_API_URL;
-  const isHeavyUpload = (action === 'addNewHostFull' || action === 'updateHostData');
+  const hasLargeScript = (
+    action === 'saveUniversalQueue' &&
+    params.payload &&
+    params.payload.scriptContent &&
+    params.payload.scriptContent.length > 500
+  );
+  const isHeavyUpload = (action === 'addNewHostFull' || action === 'updateHostData' || hasLargeScript);
   let response;
 
   try {
@@ -616,7 +641,7 @@ async function callGasApi(action, params = {}) {
   }
 
   const json = await response.json();
-  if (json && json.authRequired && action !== 'loginWithEmail') {
+  if (json && json.authRequired && !isPublicAuthAction) {
     clearSession();
     showLoginOverlay(json.message || 'กรุณาเข้าสู่ระบบใหม่อีกครั้ง');
     const authErr = new Error(json.message || 'AUTH_REQUIRED');
@@ -662,9 +687,11 @@ function applyUserUI() {
   document.getElementById('menuUserEmail').innerText = currentUser.email;
 
   const roleBadge = document.getElementById('menuUserRole');
-  roleBadge.innerText = currentUser.role || 'Editor';
+  roleBadge.innerText = currentUser.role === 'MC' ? 'พิธีกร (MC)' : (currentUser.role || 'Editor');
   if (currentUser.role === 'Admin') {
     roleBadge.className = 'badge bg-success bg-opacity-10 text-success mt-1';
+  } else if (currentUser.role === 'MC') {
+    roleBadge.className = 'badge bg-info bg-opacity-10 text-info mt-1';
   } else if (currentUser.role === 'Viewer') {
     roleBadge.className = 'badge bg-secondary bg-opacity-10 text-secondary mt-1';
   } else {
@@ -680,6 +707,10 @@ function applyUserUI() {
   const btnAddHost = document.getElementById('btnAddHost');
   if (btnAddHost) {
     btnAddHost.classList.toggle('d-none', isViewerRole());
+  }
+
+  if (typeof applyPortalLayoutAndBadges === 'function') {
+    applyPortalLayoutAndBadges();
   }
 }
 
@@ -699,6 +730,10 @@ async function handleEmailLogin(event) {
   try {
     const res = await callGasApi('loginWithEmail', { email, passcode });
     if (res && res.success && res.token) {
+      if (typeof portalState !== 'undefined') {
+        portalState.previewAsMc = false;
+        portalState.previewHostName = '';
+      }
       saveSession(res.token, res.user);
       applyUserUI();
       hideLoginOverlay();
@@ -727,6 +762,10 @@ function handleLogout() {
     callGasApi('logout', { token }).catch(() => {});
   }
   clearSession();
+  if (typeof portalState !== 'undefined') {
+    portalState.previewAsMc = false;
+    portalState.previewHostName = '';
+  }
   allMonthData = {};
   filteredMonthData = {};
   hostOptions = [];
@@ -801,11 +840,18 @@ window.addEventListener('DOMContentLoaded', () => {
   const today = new Date();
   setPickerMonthValue(today.getFullYear() + '-' + String(today.getMonth() + 1).padStart(2, '0'));
 
-  // Check saved session
+  // ตรวจสอบลิงก์เข้าสู่ระบบส่วนตัวสำหรับพิธีกร (?mc=...) ก่อนเป็นอันดับแรก
+  if (new URLSearchParams(window.location.search).get('mc') && typeof tryMagicLinkAutoLogin === 'function') {
+    tryMagicLinkAutoLogin();
+    return;
+  }
+
+  // Check saved session (prefer per-tab sessionStorage so Admin & MC tabs can run side-by-side!)
   const savedToken = getStoredToken();
-  const savedUserRaw = localStorage.getItem(STORAGE_USER_KEY);
+  const savedUserRaw = sessionStorage.getItem(STORAGE_USER_KEY) || localStorage.getItem(STORAGE_USER_KEY);
   if (savedToken && savedUserRaw) {
     try {
+      currentSessionToken = savedToken;
       currentUser = JSON.parse(savedUserRaw);
       applyUserUI();
       loadCalendar();
@@ -1176,7 +1222,10 @@ function silentRefreshCalendar() {
   const pickerVal = document.getElementById('monthPicker').value;
   if (!pickerVal) return;
   const [year, month] = pickerVal.split('-');
-  callGasApi('getMonthQueue', { year, month, programFilter: 'รวมทุกรายการ' })
+  const previewHostName = (typeof portalState !== 'undefined' && portalState.previewAsMc && typeof getEffectiveMcName === 'function')
+    ? getEffectiveMcName()
+    : '';
+  callGasApi('getMonthQueue', { year, month, programFilter: 'รวมทุกรายการ', previewHostName })
     .then(res => {
       if (!res || res.success === false) return;
       allMonthData = res.queue || {};
@@ -1186,6 +1235,9 @@ function silentRefreshCalendar() {
       syncProgramsFromResponse(res);
       renderSentangSegmentOptions();
       applyProgramFilterAndRender();
+      if (typeof syncPortalBundleFromResponse === 'function') {
+        syncPortalBundleFromResponse(res);
+      }
     })
     .catch(() => {});
 }
@@ -1195,13 +1247,16 @@ function loadCalendar(showRefreshToast = false) {
   if (!pickerVal) return;
   const [year, month] = pickerVal.split('-');
   const programName = document.getElementById('programSelect').value;
+  const previewHostName = (typeof portalState !== 'undefined' && portalState.previewAsMc && typeof getEffectiveMcName === 'function')
+    ? getEffectiveMcName()
+    : '';
 
   document.getElementById('printTitle').innerText =
     `ผังคิว: ${programName} • ประจำเดือน ${MONTHS_TH[parseInt(month, 10) - 1]} ${parseInt(year, 10) + 543}`;
 
   renderSkeletonLoader();
 
-  callGasApi('getMonthQueue', { year, month, programFilter: 'รวมทุกรายการ' })
+  callGasApi('getMonthQueue', { year, month, programFilter: 'รวมทุกรายการ', previewHostName })
     .then(res => {
       if (res && res.success === false) {
         throw new Error(res.message || 'ไม่สามารถโหลดข้อมูลได้');
@@ -1213,6 +1268,9 @@ function loadCalendar(showRefreshToast = false) {
       syncProgramsFromResponse(res);
       renderSentangSegmentOptions();
       applyProgramFilterAndRender();
+      if (typeof syncPortalBundleFromResponse === 'function') {
+        syncPortalBundleFromResponse(res);
+      }
       if (showRefreshToast) showToast('อัปเดตข้อมูลล่าสุดแล้ว', 'info');
     })
     .catch(err => {
@@ -1376,6 +1434,9 @@ function createProgramPillHtml(dateStr, it, itemKey, showAddSessionBtn = false) 
   const timeBadgeHtml = timeText
     ? `<span class="prog-time-tag">${escapeHtml(timeText)}</span>`
     : '';
+  const fieldBadgeHtml = it.locationType === 'field'
+    ? '<span class="ev-loc-badge-field" style="font-size:0.64rem; padding:2px 6px;">🚐 ภาคสนาม</span>'
+    : '';
 
   const addSessionBtnHtml = (showAddSessionBtn && !isViewerRole())
     ? `<button type="button" class="btn-add-session" onclick="event.stopPropagation(); openAddSpecialSessionByKey('${escapeHtml(dateStr)}', '${escapeHtml(itemKey)}')" title="เพิ่มช่วงต่อในงานพิเศษนี้">
@@ -1402,6 +1463,7 @@ function createProgramPillHtml(dateStr, it, itemKey, showAddSessionBtn = false) 
         <span class="prog-title-main">${escapeHtml(cardTitle)}</span>
         <div class="prog-time-row">
           ${timeBadgeHtml}
+          ${fieldBadgeHtml}
           ${addSessionBtnHtml}
         </div>
       </div>
@@ -1594,7 +1656,7 @@ function exportDailyText(dateStr) {
     const lines = [
       `${idx + 1}) งาน: ${cleanTitle} (${typeLabel})`,
       `เวลา: ${timeRange}`,
-      'สถานที่: สตูดิโอ'
+      it.locationType === 'field' ? 'สถานที่: ภาคสนาม (นอกสถานที่)' : 'สถานที่: สตูดิโอ'
     ];
 
     const details = [];
@@ -1803,6 +1865,25 @@ function openQueueDetailModalByKey(dateStr, itemKey) {
 
   document.getElementById('qdProgramTitle').innerText = cardTitle;
   document.querySelector('#qdTimeBadge span').innerText = timeText ? `${timeText} น.` : 'ไม่ระบุเวลา';
+  const locBadgeEl = document.getElementById('qdLocationBadge');
+  if (locBadgeEl) {
+    locBadgeEl.classList.toggle('d-none', it.locationType !== 'field');
+  }
+
+  const scriptBlockEl = document.getElementById('qdScriptBlock');
+  if (scriptBlockEl) {
+    const hasScript = !!(it.scriptName || it.scriptUrl || it.scriptContent);
+    if (hasScript) {
+      scriptBlockEl.innerHTML = `
+        <button type="button" class="mc-script-btn" onclick="queueDetailModal.hide(); setTimeout(() => openQueueScriptViewer('${escapeHtml(dateStr)}', '${escapeHtml(String(it.rowIdx))}'), 180);">
+          <i class="bi bi-file-earmark-text-fill"></i> เปิดดู / ดาวน์โหลดบทรายการ (${escapeHtml(it.scriptName || 'สคริปต์')})
+        </button>`;
+      scriptBlockEl.classList.remove('d-none');
+    } else {
+      scriptBlockEl.innerHTML = '';
+      scriptBlockEl.classList.add('d-none');
+    }
+  }
 
   // รายละเอียดทั้งหมดวางรวมในการ์ดรายการ (ซ่อนหัวข้อซ้ำหากแสดงในชื่อรายการหรือชื่อวิทยากรแล้ว)
   let hasAnyMeta = false;
@@ -1852,16 +1933,24 @@ function openQueueDetailModalByKey(dateStr, itemKey) {
   const h2 = (it.host2 && it.host2 !== '-' && it.host2 !== 'ไม่มีคิวพิธีกร') ? it.host2 : '';
   const hostRows = [];
 
-  [[1, h1], [2, h2]].forEach(([, name]) => {
+  [[1, h1, it.host1Status, it.host1Reason], [2, h2, it.host2Status, it.host2Reason]].forEach(([, name, st, rsn]) => {
     if (!name) return;
     const info = findHostInfo(name);
     const phone = info ? formatDisplayPhone(info.phone) : '-';
     const phoneBtn = (phone && phone !== '-')
       ? `<a href="${escapeHtml(cleanTelHref(phone))}" class="qd-call-btn" aria-label="โทรหา ${escapeHtml(name)}" title="โทรหา ${escapeHtml(name)} (${escapeHtml(phone)})"><i class="bi bi-telephone-fill"></i></a>`
       : '';
+    let stBadge = '';
+    if (isSpecial) {
+      if (st === 'confirmed') stBadge = '<span class="confirm-chip confirm-chip-ok">✓ ยืนยันแล้ว</span>';
+      else stBadge = '<span class="confirm-chip confirm-chip-pending">⏳ รอยืนยัน</span>';
+    }
     hostRows.push(`
       <div class="qd-host-row">
-        <div class="qd-host-name text-truncate">${escapeHtml(name)}</div>
+        <div class="d-flex align-items-center gap-2 min-w-0 flex-wrap">
+          <div class="qd-host-name text-truncate">${escapeHtml(name)}</div>
+          ${stBadge}
+        </div>
         ${phoneBtn}
       </div>`);
   });
@@ -1975,6 +2064,11 @@ function detectMoveConflicts(item, targetDateStr, fromDateStr) {
       const hostOverlap = [];
       if (item.host1 && (item.host1 === it.host1 || item.host1 === it.host2)) hostOverlap.push(item.host1);
       if (item.host2 && (item.host2 === it.host1 || item.host2 === it.host2)) hostOverlap.push(item.host2);
+      const itemLoc = item.locationType || 'studio';
+      const itLoc = it.locationType || 'studio';
+      // อนุญาตให้ทีมสตูดิโอและทีมภาคสนามออกอากาศคู่ขนานกันได้ ยกเว้นใช้พิธีกรคนเดียวกันซ้ำ
+      if (itemLoc !== itLoc && hostOverlap.length === 0) return;
+
       let msg = `${it.fullProgram} (${itStart}-${itEnd})`;
       if (hostOverlap.length > 0) msg += ` [พิธีกรซ้ำ: ${hostOverlap.join(', ')}]`;
       conflicts.push(msg);
@@ -2340,7 +2434,13 @@ function openAddQueueModal(dateStr) {
   document.getElementById('qaSessionName').value = '';
   document.getElementById('qaStartTime').value = '14:00';
   document.getElementById('qaEndTime').value = '16:00';
+  document.getElementById('qaLocationType').value = 'studio';
   document.getElementById('qaNote').value = '';
+  document.getElementById('qaScriptName').value = '';
+  document.getElementById('qaScriptUrl').value = '';
+  document.getElementById('qaScriptContent').value = '';
+  const scriptFileInput = document.getElementById('qaScriptFileInput');
+  if (scriptFileInput) scriptFileInput.value = '';
 
   renderQaCategoryOptions();
   const filterVal = document.getElementById('programSelect').value;
@@ -2401,7 +2501,13 @@ function openEditQueueModalByKey(dateStr, itemKey) {
   const formType = matchedProg ? matchedProg.formType : (resolvedCat === 'บันทึกเทปอื่นๆ' ? 'tape_other' : 'special');
   document.getElementById('qaStartTime').value = it.startTime || (matchedProg ? matchedProg.defaultStart : '14:00') || '14:00';
   document.getElementById('qaEndTime').value = it.endTime || (matchedProg ? matchedProg.defaultEnd : '16:00') || '16:00';
+  document.getElementById('qaLocationType').value = it.locationType === 'field' ? 'field' : 'studio';
   document.getElementById('qaNote').value = it.note || '';
+  document.getElementById('qaScriptName').value = it.scriptName || '';
+  document.getElementById('qaScriptUrl').value = it.scriptUrl || '';
+  document.getElementById('qaScriptContent').value = it.scriptContent || '';
+  const scriptFileInput = document.getElementById('qaScriptFileInput');
+  if (scriptFileInput) scriptFileInput.value = '';
   document.getElementById('guestHistoryAlert').classList.add('d-none');
   document.getElementById('qaGuestName').value = '';
   document.getElementById('qaEpisodeTitle').value = '';
@@ -2687,6 +2793,7 @@ function detectQueueConflicts() {
   const existingItems = allMonthData[dateStr] || [];
   const h1 = document.getElementById('qaHost1').value;
   const h2 = document.getElementById('qaHost2').value;
+  const newLocType = (document.getElementById('qaLocationType') && document.getElementById('qaLocationType').value) || 'studio';
   const conflicts = [];
 
   existingItems.forEach(it => {
@@ -2705,6 +2812,10 @@ function detectQueueConflicts() {
       const hostOverlap = [];
       if (h1 && (h1 === it.host1 || h1 === it.host2)) hostOverlap.push(h1);
       if (h2 && (h2 === it.host1 || h2 === it.host2)) hostOverlap.push(h2);
+
+      // แยก 2 โหมดคู่ขนาน: หากเป็น "สตูดิโอ" คู่กับ "ภาคสนาม" จะไม่บล็อกเวลากัน ยกเว้นจัดพิธีกรคนเดียวกันซ้ำ!
+      const itLocType = it.locationType || 'studio';
+      if (newLocType !== itLocType && hostOverlap.length === 0) return;
 
       let detailMsg = `${it.fullProgram} (${itStart}-${itEnd})`;
       if (hostOverlap.length > 0) detailMsg += ` [พิธีกรซ้ำ: ${hostOverlap.join(', ')}]`;
@@ -2790,7 +2901,11 @@ function submitUniversalQueue() {
     eTime: newEnd,
     host1: document.getElementById('qaHost1').value,
     host2: document.getElementById('qaHost2').value,
+    locationType: document.getElementById('qaLocationType').value || 'studio',
     details: document.getElementById('qaNote').value,
+    scriptName: document.getElementById('qaScriptName').value.trim(),
+    scriptUrl: document.getElementById('qaScriptUrl').value.trim(),
+    scriptContent: document.getElementById('qaScriptContent').value.trim(),
     editRowIdx,
     oldProgramName: document.getElementById('qaOldProgramName').value,
     oldGuestName: document.getElementById('qaOldGuestName').value,
@@ -3236,6 +3351,13 @@ function loadProfileByIndex(idx) {
         document.getElementById('vpPhone').href = cleanTelHref(dispPhone);
         document.getElementById('vpLine').innerText = formatDisplayPhone(d.lineId);
         document.getElementById('vpFacebook').innerText = d.facebook || '-';
+        window._activeProfileMagicKey = d.magicKey || '';
+        window._activeProfileHostRowIdx = d.rowIdx;
+        const magicBox = document.getElementById('vpMagicLinkBox');
+        if (magicBox) {
+          const canShareLink = currentUser && (currentUser.role === 'Admin' || currentUser.role === 'Editor') && !!d.magicKey;
+          magicBox.classList.toggle('d-none', !canShareLink);
+        }
         document.getElementById('vpAddress').innerText = d.address || '-';
         document.getElementById('vpEducation').innerText = d.education || '-';
         document.getElementById('vpWorkExp').innerText = d.workExp || '-';
@@ -3375,7 +3497,11 @@ function openAddHostModal() {
 }
 
 function openEditHostModal(rowIdx) {
-  if (isViewerRole()) return;
+  if (currentUser && currentUser.role === 'Viewer') return;
+  if (currentUser && currentUser.role === 'MC' && Number(rowIdx) !== Number(currentUser.hostRowIdx)) {
+    showToast('สามารถแก้ไขได้เฉพาะข้อมูลโปรไฟล์ของคุณเองเท่านั้น', 'warning');
+    return;
+  }
   isSubmittingHost = false;
   directoryModal.hide();
   document.getElementById('hostRegForm').reset();
@@ -3494,7 +3620,11 @@ function submitFullHostForm() {
         showToast(res.message || 'บันทึกข้อมูลพิธีกรเรียบร้อยแล้ว');
         addHostModal.hide();
         hostOptions = res.hosts || [];
-        openHostDirectory();
+        if (typeof isEffectiveMcView === 'function' && isEffectiveMcView()) {
+          if (typeof renderMcPortal === 'function') renderMcPortal();
+        } else {
+          openHostDirectory();
+        }
       } else {
         showToast('เกิดข้อผิดพลาด: ' + (res ? res.message : 'ไม่ได้รับผลตอบกลับ'), 'error');
       }
@@ -3516,13 +3646,22 @@ function formatActionBadge(action) {
   const map = {
     ADD_QUEUE: { label: 'เพิ่มคิว', cls: 'bg-success bg-opacity-10 text-success' },
     EDIT_QUEUE: { label: 'แก้ไขคิว', cls: 'bg-primary bg-opacity-10 text-primary' },
+    MOVE_QUEUE: { label: 'ย้ายวันคิว', cls: 'bg-info bg-opacity-10 text-info' },
     DELETE_QUEUE: { label: 'ลบคิว', cls: 'bg-danger bg-opacity-10 text-danger' },
+    CONFIRM_QUEUE: { label: 'ยืนยันรับคิว', cls: 'bg-success bg-opacity-10 text-success' },
+    DECLINE_QUEUE: { label: 'แจ้งติดภารกิจ', cls: 'bg-danger bg-opacity-10 text-danger' },
     ADD_HOST: { label: 'เพิ่มพิธีกร', cls: 'bg-success bg-opacity-10 text-success' },
     UPDATE_HOST: { label: 'แก้ประวัติ', cls: 'bg-info bg-opacity-10 text-info' },
     UPDATE_HOST_STATUS: { label: 'เปลี่ยนสถานะ', cls: 'bg-warning bg-opacity-25 text-dark' },
+    REGISTER_MC: { label: 'MC ลงทะเบียน', cls: 'bg-info bg-opacity-10 text-info' },
+    EVENT_SIGNUP: { label: 'ลงชื่ออีเวนต์', cls: 'bg-primary bg-opacity-10 text-primary' },
+    EVENT_UNSIGN: { label: 'ถอนชื่ออีเวนต์', cls: 'bg-secondary bg-opacity-10 text-secondary' },
+    SYNC_EVENT_QUEUE: { label: 'Sync อีเวนต์', cls: 'bg-success bg-opacity-10 text-success' },
+    POST_NEWS: { label: 'ส่งประกาศ', cls: 'bg-warning bg-opacity-25 text-dark' },
     ADD_USER: { label: 'เพิ่มทีมงาน', cls: 'bg-success bg-opacity-10 text-success' },
     UPDATE_USER: { label: 'แก้สิทธิ์ทีมงาน', cls: 'bg-primary bg-opacity-10 text-primary' },
     DELETE_USER: { label: 'ลบทีมงาน', cls: 'bg-danger bg-opacity-10 text-danger' },
+    UPDATE_PROGRAMS: { label: 'จัดการรายการ', cls: 'bg-warning bg-opacity-25 text-dark' },
     UPDATE_SEGMENTS: { label: 'ตั้งค่าช่วงรายการ', cls: 'bg-warning bg-opacity-25 text-dark' }
   };
   const info = map[action] || { label: action || '-', cls: 'bg-secondary bg-opacity-10 text-secondary' };
@@ -3592,6 +3731,7 @@ function resetTeamUserForm() {
   document.getElementById('teamUserForm').reset();
   document.getElementById('tuEmail').readOnly = false;
   document.getElementById('tuActive').checked = true;
+  if (typeof onTuRoleChange === 'function') onTuRoleChange();
 }
 
 function editTeamUser(idx) {
@@ -3601,6 +3741,10 @@ function editTeamUser(idx) {
   document.getElementById('tuEmail').readOnly = true;
   document.getElementById('tuName').value = u.name;
   document.getElementById('tuRole').value = u.role;
+  if (typeof onTuRoleChange === 'function') onTuRoleChange();
+  if (u.role === 'MC' && document.getElementById('tuHostSelect')) {
+    document.getElementById('tuHostSelect').value = u.hostName || u.name || '';
+  }
   document.getElementById('tuPasscode').value = '';
   document.getElementById('tuActive').checked = u.active;
   document.getElementById('tuName').focus();
@@ -3617,7 +3761,9 @@ function renderTeamUsersList(users) {
     const isMe = currentUser && u.email.toLowerCase() === currentUser.email.toLowerCase();
     const roleCls = u.role === 'Admin'
       ? 'bg-success bg-opacity-10 text-success'
-      : (u.role === 'Viewer' ? 'bg-secondary bg-opacity-10 text-secondary' : 'bg-primary bg-opacity-10 text-primary');
+      : (u.role === 'MC'
+        ? 'bg-info bg-opacity-10 text-info'
+        : (u.role === 'Viewer' ? 'bg-secondary bg-opacity-10 text-secondary' : 'bg-primary bg-opacity-10 text-primary'));
     const activeBadge = u.active
       ? '<span class="badge bg-success bg-opacity-10 text-success">ใช้งานอยู่</span>'
       : '<span class="badge bg-danger bg-opacity-10 text-danger">ระงับแล้ว</span>';
@@ -3627,11 +3773,11 @@ function renderTeamUsersList(users) {
         <div>
           <div class="d-flex align-items-center flex-wrap gap-2">
             <strong class="text-dark">${escapeHtml(u.name)}</strong>
-            <span class="badge rounded-pill ${roleCls}">${escapeHtml(u.role)}</span>
+            <span class="badge rounded-pill ${roleCls}">${escapeHtml(u.role === 'MC' ? 'MC (พิธีกร)' : u.role)}</span>
             ${activeBadge}
             ${u.hasPasscode ? '<span class="badge bg-light text-dark border"><i class="bi bi-key"></i> มี PIN</span>' : ''}
           </div>
-          <div class="small text-muted mt-1">${escapeHtml(u.email)}${u.lastLogin ? ` &bull; ล่าสุด: ${escapeHtml(u.lastLogin)}` : ''}</div>
+          <div class="small text-muted mt-1">${escapeHtml(u.email)}${u.hostName ? ` &bull; ผูกชื่อ: ${escapeHtml(u.hostName)}` : ''}${u.lastLogin ? ` &bull; ล่าสุด: ${escapeHtml(u.lastLogin)}` : ''}</div>
         </div>
         <div class="d-flex gap-1">
           <button type="button" class="btn btn-sm btn-modern btn-modern-light" onclick="editTeamUser(${idx})">
@@ -3651,10 +3797,13 @@ function submitTeamUser(event) {
   btn.disabled = true;
   btn.innerHTML = '<span class="spinner-border spinner-border-sm"></span>';
 
+  const selectedRole = document.getElementById('tuRole').value;
+  const hostLinkEl = document.getElementById('tuHostSelect');
   const userObj = {
     email: document.getElementById('tuEmail').value.trim(),
     name: document.getElementById('tuName').value.trim(),
-    role: document.getElementById('tuRole').value,
+    role: selectedRole,
+    hostName: (selectedRole === 'MC' && hostLinkEl) ? hostLinkEl.value : '',
     passcode: document.getElementById('tuPasscode').value.trim(),
     active: document.getElementById('tuActive').checked
   };
