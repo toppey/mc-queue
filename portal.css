@@ -207,12 +207,22 @@
   background: #e2e8f0;
 }
 
-.mc-mini-cell.is-today {
+.mc-mini-cell.is-today,
+.mc-mini-cell.is-selected {
   background: #2563eb !important;
   color: #ffffff !important;
   font-weight: 800;
   border: none;
   box-shadow: 0 4px 10px rgba(37, 99, 235, 0.28);
+}
+
+.mc-mini-dots-row {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 3px;
+  margin-top: 3px;
+  min-height: 6px;
 }
 
 .mc-mini-dot {
@@ -222,14 +232,25 @@
   margin-top: 3px;
 }
 
+.mc-mini-dots-row .mc-mini-dot {
+  margin-top: 0;
+}
+
 .mc-dot-confirmed { background: #10b981; }
 .mc-dot-pending   { background: #f97316; }
 .mc-dot-declined  { background: #ef4444; }
 .mc-dot-normal    { background: #3b82f6; }
-.mc-mini-cell.is-today .mc-dot-confirmed { background: #6ee7b7; }
-.mc-mini-cell.is-today .mc-dot-pending   { background: #fdba74; }
-.mc-mini-cell.is-today .mc-dot-declined  { background: #fca5a5; }
-.mc-mini-cell.is-today .mc-dot-normal    { background: #bfdbfe; }
+.mc-dot-field     { background: #d97706; }
+.mc-mini-cell.is-today .mc-dot-confirmed,
+.mc-mini-cell.is-selected .mc-dot-confirmed { background: #6ee7b7; }
+.mc-mini-cell.is-today .mc-dot-pending,
+.mc-mini-cell.is-selected .mc-dot-pending   { background: #fdba74; }
+.mc-mini-cell.is-today .mc-dot-declined,
+.mc-mini-cell.is-selected .mc-dot-declined  { background: #fca5a5; }
+.mc-mini-cell.is-today .mc-dot-normal,
+.mc-mini-cell.is-selected .mc-dot-normal    { background: #bfdbfe; }
+.mc-mini-cell.is-today .mc-dot-field,
+.mc-mini-cell.is-selected .mc-dot-field     { background: #fde68a; }
 
 .mc-mini-today-sub {
   font-size: 0.56rem;
@@ -467,7 +488,7 @@
 /* Fix Mobile Top Offset so MC Preview Banner & Top Card are never hidden under fixed header */
 @media (max-width: 768px) {
   #mcPortalView {
-    padding: calc(74px + max(env(safe-area-inset-top), 12px)) 12px calc(88px + env(safe-area-inset-bottom)) 12px;
+    padding: calc(84px + max(env(safe-area-inset-top), 12px)) 12px calc(92px + env(safe-area-inset-bottom)) 12px;
   }
 
   .studio-hub-bar {
