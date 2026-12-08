@@ -1,0 +1,523 @@
+/* ============================================================================
+   MC Portal, Event Roster (Studio vs Field), News, Notifications & Analytics
+   ============================================================================ */
+
+/* Notification Bell in Top Header */
+.notif-bell-btn {
+  position: relative;
+  width: 36px;
+  height: 36px;
+  border-radius: 50%;
+  background: rgba(255, 255, 255, 0.16);
+  border: 1px solid rgba(255, 255, 255, 0.28);
+  color: #ffffff;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  padding: 0;
+  cursor: pointer;
+  transition: background 0.15s ease, transform 0.15s ease;
+}
+
+.notif-bell-btn:hover, .notif-bell-btn:focus {
+  background: rgba(255, 255, 255, 0.28);
+  color: #ffffff;
+}
+
+@keyframes bellRing {
+  0%, 100% { transform: rotate(0deg); }
+  20% { transform: rotate(16deg); }
+  40% { transform: rotate(-14deg); }
+  60% { transform: rotate(10deg); }
+  80% { transform: rotate(-6deg); }
+}
+
+.notif-bell-btn.bell-ringing {
+  animation: bellRing 0.65s ease-in-out 2;
+}
+
+.notif-badge-dot {
+  position: absolute;
+  top: -3px;
+  right: -3px;
+  min-width: 18px;
+  height: 18px;
+  padding: 0 4px;
+  border-radius: 99px;
+  background: #ef4444;
+  color: #ffffff;
+  font-size: 0.66rem;
+  font-weight: 800;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  border: 2px solid #1d4ed8;
+  line-height: 1;
+}
+
+/* Studio Hub Strip (Admin / Editor Quick Bar) */
+.studio-hub-bar {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  overflow-x: auto;
+  padding-bottom: 4px;
+  margin-bottom: 10px;
+  scrollbar-width: none;
+}
+
+.studio-hub-bar::-webkit-scrollbar {
+  display: none;
+}
+
+.hub-action-pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 7px 13px;
+  border-radius: 99px;
+  background: #ffffff;
+  border: 1px solid var(--border-subtle);
+  color: var(--text-main);
+  font-size: 0.82rem;
+  font-weight: 600;
+  white-space: nowrap;
+  cursor: pointer;
+  box-shadow: 0 1px 3px rgba(15, 23, 42, 0.04);
+  transition: all 0.15s ease;
+}
+
+.hub-action-pill:hover {
+  border-color: #93c5fd;
+  background: #eff6ff;
+  color: var(--primary-dark);
+}
+
+.hub-pill-count {
+  padding: 1px 7px;
+  border-radius: 99px;
+  font-size: 0.72rem;
+  font-weight: 700;
+}
+
+/* Admin Previewing MC Banner */
+.mc-preview-banner {
+  background: linear-gradient(90deg, #0f172a 0%, #1e293b 100%);
+  color: #ffffff;
+  border-radius: 14px;
+  padding: 9px 14px;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin-bottom: 12px;
+  box-shadow: 0 6px 18px rgba(15, 23, 42, 0.16);
+}
+
+.mc-preview-select {
+  background: rgba(255, 255, 255, 0.14);
+  color: #ffffff;
+  border: 1px solid rgba(255, 255, 255, 0.28);
+  border-radius: 8px;
+  padding: 4px 10px;
+  font-size: 0.84rem;
+  font-weight: 600;
+}
+
+.mc-preview-select option {
+  color: #0f172a;
+  background: #ffffff;
+}
+
+/* MC Portal Layout */
+.mc-portal-container {
+  max-width: 680px;
+  margin: 0 auto;
+  padding-bottom: 92px;
+}
+
+.mc-pinned-news-bar {
+  background: #fffbeb;
+  border: 1px solid #fde68a;
+  border-radius: 16px;
+  padding: 11px 14px;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  cursor: pointer;
+  box-shadow: 0 2px 6px rgba(180, 83, 9, 0.06);
+  transition: background 0.15s ease, transform 0.15s ease;
+}
+
+.mc-pinned-news-bar:hover {
+  background: #fef3c7;
+  transform: translateY(-1px);
+}
+
+/* Hybrid Mini Month Calendar (MC View — Clean Today + Queue Dots Only) */
+.mc-mini-cal-card {
+  background: #ffffff;
+  border: 1px solid var(--border-subtle);
+  border-radius: 18px;
+  padding: 14px 16px;
+  box-shadow: var(--shadow-sm);
+}
+
+.mc-mini-dow-grid,
+.mc-mini-days-grid {
+  display: grid;
+  grid-template-columns: repeat(7, minmax(0, 1fr));
+  gap: 5px;
+  text-align: center;
+}
+
+.mc-mini-dow-grid {
+  font-size: 0.74rem;
+  font-weight: 700;
+  color: #94a3b8;
+  margin-bottom: 6px;
+}
+
+.mc-mini-cell {
+  height: 40px;
+  border-radius: 10px;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  font-size: 0.84rem;
+  font-weight: 600;
+  color: #475569;
+  line-height: 1.05;
+  user-select: none;
+  transition: all 0.14s ease;
+}
+
+.mc-mini-cell.has-queue {
+  background: #f1f5f9;
+  color: #0f172a;
+  font-weight: 800;
+  border: 1px solid #cbd5e1;
+  cursor: pointer;
+}
+
+.mc-mini-cell.has-queue:hover {
+  background: #e2e8f0;
+}
+
+.mc-mini-cell.is-today {
+  background: #2563eb !important;
+  color: #ffffff !important;
+  font-weight: 800;
+  border: none;
+  box-shadow: 0 4px 10px rgba(37, 99, 235, 0.28);
+}
+
+.mc-mini-dot {
+  width: 6px;
+  height: 6px;
+  border-radius: 50%;
+  margin-top: 3px;
+}
+
+.mc-dot-confirmed { background: #10b981; }
+.mc-dot-pending   { background: #f97316; }
+.mc-dot-declined  { background: #ef4444; }
+.mc-dot-normal    { background: #3b82f6; }
+.mc-mini-cell.is-today .mc-dot-confirmed { background: #6ee7b7; }
+.mc-mini-cell.is-today .mc-dot-pending   { background: #fdba74; }
+.mc-mini-cell.is-today .mc-dot-declined  { background: #fca5a5; }
+.mc-mini-cell.is-today .mc-dot-normal    { background: #bfdbfe; }
+
+.mc-mini-today-sub {
+  font-size: 0.56rem;
+  font-weight: 700;
+  color: #dbeafe;
+  margin-top: 1px;
+  line-height: 1;
+}
+
+/* MC Personal Queue Card */
+.mc-q-card {
+  background: #ffffff;
+  border: 1px solid var(--border-subtle);
+  border-radius: 18px;
+  padding: 14px 16px;
+  box-shadow: var(--shadow-sm);
+  transition: box-shadow 0.25s ease, transform 0.15s ease;
+}
+
+.mc-q-card.highlight-pulse {
+  box-shadow: 0 0 0 3px #f59e0b !important;
+}
+
+.mc-script-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  padding: 5px 11px;
+  border-radius: 10px;
+  background: #eff6ff;
+  border: 1px solid #bfdbfe;
+  color: #1d4ed8;
+  font-size: 0.78rem;
+  font-weight: 700;
+  text-decoration: none;
+  cursor: pointer;
+  transition: background 0.14s ease;
+}
+
+.mc-script-btn:hover {
+  background: #dbeafe;
+  color: #1e40af;
+}
+
+/* 2-Color Event Slot Cards: Studio (Blue) vs Field (Amber/Orange) */
+.ev-slot-card {
+  border-radius: 16px;
+  padding: 14px 16px;
+  border: 1px solid var(--border-subtle);
+  box-shadow: 0 2px 6px rgba(15, 23, 42, 0.04);
+  transition: all 0.15s ease;
+}
+
+.ev-slot-studio {
+  background: #f4f8ff;
+  border-color: #bfdbfe;
+  border-left: 5px solid #2563eb;
+}
+
+.ev-slot-field {
+  background: #fffaf0;
+  border-color: #fde68a;
+  border-left: 5px solid #d97706;
+}
+
+.ev-slot-signed {
+  box-shadow: 0 0 0 2px #10b981, 0 4px 12px rgba(16, 185, 129, 0.12);
+}
+
+.ev-loc-badge-studio {
+  background: #2563eb;
+  color: #ffffff;
+  font-size: 0.7rem;
+  font-weight: 800;
+  padding: 3px 9px;
+  border-radius: 7px;
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+}
+
+.ev-loc-badge-field {
+  background: #d97706;
+  color: #ffffff;
+  font-size: 0.7rem;
+  font-weight: 800;
+  padding: 3px 9px;
+  border-radius: 7px;
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+}
+
+/* MC Dedicated Bottom Navigation (Shown on BOTH Desktop & Mobile when in MC View) */
+.mc-portal-bottom-nav {
+  position: fixed;
+  bottom: 0;
+  left: 0;
+  right: 0;
+  background: var(--blue-gradient);
+  border-top: 1px solid rgba(255, 255, 255, 0.2);
+  padding: 6px 8px calc(6px + env(safe-area-inset-bottom));
+  z-index: 1042;
+  box-shadow: 0 -4px 18px rgba(30, 64, 175, 0.24);
+}
+
+.mc-portal-nav-inner {
+  max-width: 680px;
+  margin: 0 auto;
+  display: grid;
+}
+
+.mc-nav-btn {
+  position: relative;
+  background: none;
+  border: none;
+  border-right: 1px solid rgba(255, 255, 255, 0.16);
+  color: #dbeafe;
+  padding: 6px 4px;
+  font-size: 0.7rem;
+  line-height: 1.15;
+  text-align: center;
+  font-weight: 600;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 2px;
+  cursor: pointer;
+  transition: background 0.15s ease, color 0.15s ease;
+}
+
+.mc-nav-btn:last-child {
+  border-right: none;
+}
+
+.mc-nav-btn i {
+  font-size: 1.22rem;
+  line-height: 1.1;
+}
+
+.mc-nav-btn.active {
+  color: #ffffff;
+  font-weight: 700;
+  background: rgba(255, 255, 255, 0.18);
+  border-radius: 10px;
+}
+
+.mc-nav-dot {
+  position: absolute;
+  top: 5px;
+  right: calc(50% - 18px);
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  background: #fbbf24;
+  border: 1.5px solid #1d4ed8;
+}
+
+/* Filter Pill Chips inside Modals */
+.portal-chip-bar {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  overflow-x: auto;
+  padding-bottom: 2px;
+  scrollbar-width: none;
+}
+
+.portal-chip-bar::-webkit-scrollbar {
+  display: none;
+}
+
+.portal-filter-chip {
+  padding: 5px 12px;
+  border-radius: 99px;
+  border: 1px solid #cbd5e1;
+  background: #ffffff;
+  color: #475569;
+  font-size: 0.78rem;
+  font-weight: 700;
+  white-space: nowrap;
+  cursor: pointer;
+  transition: all 0.14s ease;
+}
+
+.portal-filter-chip.active {
+  background: #2563eb;
+  border-color: #2563eb;
+  color: #ffffff;
+}
+
+.portal-filter-chip.active-amber {
+  background: #d97706;
+  border-color: #d97706;
+  color: #ffffff;
+}
+
+/* Stats Progress Bar */
+.stat-bar-track {
+  height: 9px;
+  border-radius: 99px;
+  background: #f1f5f9;
+  overflow: hidden;
+}
+
+.stat-bar-fill {
+  height: 100%;
+  border-radius: 99px;
+  transition: width 0.35s ease;
+}
+
+/* Confirmation Badges on Queue Detail & Tracker */
+.confirm-chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  padding: 3px 9px;
+  border-radius: 99px;
+  font-size: 0.73rem;
+  font-weight: 700;
+}
+
+.confirm-chip-ok      { background: #dcfce7; color: #166534; }
+.confirm-chip-pending { background: #ffedd5; color: #9a3412; }
+.confirm-chip-decline { background: #fee2e2; color: #991b1b; }
+
+/* Compact Top Toolbar when in MC Portal Mode */
+.top-toolbar.mc-mode-toolbar .toolbar-divider {
+  border-bottom: none !important;
+  padding-bottom: 0 !important;
+  margin-bottom: 0 !important;
+}
+
+/* Fix Mobile Top Offset so MC Preview Banner & Top Card are never hidden under fixed header */
+@media (max-width: 768px) {
+  #mcPortalView {
+    padding: calc(74px + max(env(safe-area-inset-top), 12px)) 12px calc(88px + env(safe-area-inset-bottom)) 12px;
+  }
+
+  .studio-hub-bar {
+    gap: 6px;
+  }
+
+  .hub-action-pill {
+    padding: 6px 10px;
+    font-size: 0.78rem;
+    gap: 5px;
+  }
+}
+
+.hub-notif-num {
+  min-width: 19px;
+  height: 19px;
+  padding: 0 5px;
+  border-radius: 99px;
+  font-size: 0.7rem;
+  font-weight: 800;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  line-height: 1;
+}
+
+/* Ensure Confirm Dialog always sits cleanly above stacked modals (e.g. Event Roster) */
+#confirmModal {
+  z-index: 1085 !important;
+}
+
+/* Clickable Notification Card */
+.notif-item-card {
+  cursor: pointer;
+  transition: transform 0.14s ease, box-shadow 0.14s ease, border-color 0.14s ease;
+}
+
+.notif-item-card:hover {
+  transform: translateY(-1px);
+  box-shadow: 0 4px 12px rgba(15, 23, 42, 0.08);
+  border-color: #93c5fd !important;
+}
+
+/* Fine Half-Step Spacing Utilities for Portal Cards */
+.mb-2\.5  { margin-bottom: 0.65rem !important; }
+.p-1\.5   { padding: 0.38rem !important; }
+.p-2\.5   { padding: 0.65rem !important; }
+.p-3\.5   { padding: 1.1rem !important; }
+.py-1\.5  { padding-top: 0.38rem !important; padding-bottom: 0.38rem !important; }
+.px-2\.5  { padding-left: 0.65rem !important; padding-right: 0.65rem !important; }
+.gap-1\.5 { gap: 0.38rem !important; }
+.g-1\.5   { --bs-gutter-x: 0.38rem; --bs-gutter-y: 0.38rem; }
+.g-2\.5   { --bs-gutter-x: 0.65rem; --bs-gutter-y: 0.65rem; }
