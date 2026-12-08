@@ -31,12 +31,16 @@ const portalState = {
   eventWeekFilter: 'ALL',
   eventLocFilter: 'ALL',
   eventActFilter: 'ALL',
+  eventSelectedDate: '',      // 'YYYY-MM-DD' | 'ALL' (empty = auto-pick first slot date)
+  eventCalMonth: '',          // 'YYYY-MM'
   eventHideConfirmed: true,
   adminTrackerFilter: 'ALL',
   adminRosterFilter: 'ALL',
   adminRosterWeek: 'ALL',
   adminRosterLoc: 'ALL',
   adminRosterAct: 'ALL',
+  adminRosterSelectedDate: '',// 'YYYY-MM-DD' | 'ALL'
+  adminRosterCalMonth: '',    // 'YYYY-MM'
   adminRosterSearch: '',
   adminEventSubView: 'board', // 'board' | 'settings' | 'editSlot' | 'bulkSlot'
   editingSlotId: null,
@@ -332,8 +336,31 @@ function refreshPortalNotificationsForActiveView() {
 }
 
 // ============================================================================
-// 2. MC PHONE LOGIN, MAGIC LINK & QUICK DEMO LOGIN
+// 2. MC HOST+BIRTH LOGIN, MAGIC LINK & QUICK DEMO LOGIN
 // ============================================================================
+
+let mcLoginHostsLoaded = false;
+
+function loadMcLoginHostDropdown(forceReload = false) {
+  const sel = document.getElementById('mcLoginHostSelect');
+  if (!sel) return;
+  if (mcLoginHostsLoaded && !forceReload && sel.options.length > 1) return;
+  sel.innerHTML = '<option value="">กำลังโหลดรายชื่อพิธีกร...</option>';
+  callGasApi('getPublicHostsForLogin', {})
+    .then(res => {
+      const list = (res && res.hosts) || [];
+      if (list.length === 0) {
+        sel.innerHTML = '<option value="">ไม่พบรายชื่อพิธีกร กรุณาลองใหม่</option>';
+        return;
+      }
+      mcLoginHostsLoaded = true;
+      sel.innerHTML = '<option value="">-- แตะเพื่อเลือกชื่อของคุณ --</option>' +
+        list.map(h => `<option value="${h.rowIdx}">${escapeHtml(h.displayName || h.name)}</option>`).join('');
+    })
+    .catch(() => {
+      sel.innerHTML = '<option value="">โหลดรายชื่อไม่สำเร็จ กรุณารีเฟรชหน้าเว็บ</option>';
+    });
+}
 
 function switchAuthLoginTab(tab) {
   const isMc = (tab === 'mc');
@@ -349,27 +376,32 @@ function switchAuthLoginTab(tab) {
   const tmErr = document.getElementById('loginErrorAlert');
   if (mcErr) mcErr.classList.add('d-none');
   if (tmErr) tmErr.classList.add('d-none');
+  if (isMc) loadMcLoginHostDropdown();
   setTimeout(() => {
-    const inp = document.getElementById(isMc ? 'mcLoginPhone' : 'loginEmailInput');
+    const inp = document.getElementById(isMc ? 'mcLoginHostSelect' : 'loginEmailInput');
     if (inp) inp.focus();
   }, 60);
 }
 
 async function handleMcPhoneLogin(event) {
   event.preventDefault();
-  const phone = document.getElementById('mcLoginPhone').value.trim();
+  const hostRowIdx = document.getElementById('mcLoginHostSelect').value;
   const birthDDMM = document.getElementById('mcLoginBirth').value.trim();
   const errBox = document.getElementById('mcLoginErrorAlert');
   const btn = document.getElementById('btnMcPhoneLogin');
 
   errBox.classList.add('d-none');
-  if (!phone) return;
+  if (!hostRowIdx) {
+    errBox.innerText = 'กรุณาเลือกชื่อของคุณจากรายการก่อน';
+    errBox.classList.remove('d-none');
+    return;
+  }
 
   btn.disabled = true;
   btn.innerHTML = '<span class="spinner-border spinner-border-sm"></span> กำลังตรวจสอบ...';
 
   try {
-    const res = await callGasApi('loginMcWithPhone', { phone, birthDDMM });
+    const res = await callGasApi('loginMcWithHostBirth', { hostRowIdx: parseInt(hostRowIdx, 10), birthDDMM });
     if (res && res.success && res.token) {
       portalState.previewAsMc = false;
       portalState.previewHostName = '';
@@ -426,9 +458,10 @@ async function tryMagicLinkAutoLogin() {
   }
 }
 
-function quickDemoMcPhone(phone, birthDDMM) {
+function quickDemoMcHost(hostRowIdx, birthDDMM) {
   switchAuthLoginTab('mc');
-  document.getElementById('mcLoginPhone').value = phone;
+  const sel = document.getElementById('mcLoginHostSelect');
+  if (sel) sel.value = String(hostRowIdx);
   document.getElementById('mcLoginBirth').value = birthDDMM;
   document.getElementById('mcPhoneLoginForm').requestSubmit();
 }
@@ -1006,6 +1039,124 @@ function findPersonOverlapWarningForSlot(slot, mcName) {
   return '';
 }
 
+function renderEventMiniCalendarHtml({ slots, calMonth, selectedDate, mode, mcName, onStepMonthFn, onPickDateFn }) {
+  const firstSlotDate = (slots.find(s => s.dateStr && /^\d{4}-\d{2}-\d{2}$/.test(s.dateStr)) || {}).dateStr || '2027-01-02';
+  const activeYm = (calMonth && /^\d{4}-\d{2}$/.test(calMonth)) ? calMonth : firstSlotDate.slice(0, 7);
+  const [year, month] = activeYm.split('-').map(Number);
+  const monthLabel = `${MONTHS_TH[month - 1]} ${year + 543}`;
+
+  // Group slots by day of this month
+  const byDay = {};
+  slots.forEach(s => {
+    if (!s.dateStr || !s.dateStr.startsWith(activeYm + '-')) return;
+    const d = parseInt(s.dateStr.split('-')[2], 10);
+    if (!byDay[d]) byDay[d] = [];
+    byDay[d].push(s);
+  });
+
+  const monthSlotsCount = Object.values(byDay).reduce((acc, arr) => acc + arr.length, 0);
+  const firstDow = new Date(year, month - 1, 1).getDay();
+  const daysInMonth = new Date(year, month, 0).getDate();
+  const dows = ['อา', 'จ', 'อ', 'พ', 'พฤ', 'ศ', 'ส'];
+
+  let cellsHtml = '';
+  for (let i = 0; i < firstDow; i++) cellsHtml += '<div></div>';
+  for (let d = 1; d <= daysInMonth; d++) {
+    const dStr = `${year}-${String(month).padStart(2, '0')}-${String(d).padStart(2, '0')}`;
+    const daySlots = byDay[d] || [];
+    const hasSlots = daySlots.length > 0;
+    const isSelected = (selectedDate === dStr);
+
+    let cellCls = 'mc-mini-cell';
+    if (isSelected) cellCls += ' is-selected';
+    if (hasSlots) cellCls += ' has-queue';
+
+    let dotsHtml = '<span class="mc-mini-dots-row"></span>';
+    if (hasSlots) {
+      if (mode === 'admin') {
+        const hasEmpty = daySlots.some(s => !(s.volunteers || []).length && !(s.assigned || []).length);
+        const hasWait = daySlots.some(s => (s.volunteers || []).length > 0 && !(s.assigned || []).length);
+        const dotCls = hasEmpty ? 'mc-dot-declined' : (hasWait ? 'mc-dot-pending' : 'mc-dot-confirmed');
+        dotsHtml = `<span class="mc-mini-dots-row"><span class="mc-mini-dot ${dotCls}"></span></span>`;
+      } else {
+        const iSigned = daySlots.some(s => (s.volunteers || []).includes(mcName));
+        const hasStudio = daySlots.some(s => s.locType !== 'field');
+        const hasField = daySlots.some(s => s.locType === 'field');
+        const dots = [];
+        if (iSigned) dots.push('<span class="mc-mini-dot mc-dot-confirmed"></span>');
+        if (hasStudio) dots.push('<span class="mc-mini-dot mc-dot-normal"></span>');
+        if (hasField) dots.push('<span class="mc-mini-dot mc-dot-field"></span>');
+        dotsHtml = `<span class="mc-mini-dots-row">${dots.slice(0, 3).join('')}</span>`;
+      }
+    }
+
+    const clickAttr = hasSlots ? `onclick="${onPickDateFn}('${dStr}')"` : '';
+    cellsHtml += `<div class="${cellCls}" ${clickAttr}><span>${d}</span>${dotsHtml}</div>`;
+  }
+
+  const legendHtml = mode === 'admin'
+    ? `<span class="d-inline-flex align-items-center gap-1"><span class="mc-mini-dot mc-dot-declined m-0"></span>ขาดคน</span>
+       <span class="d-inline-flex align-items-center gap-1"><span class="mc-mini-dot mc-dot-pending m-0"></span>รอจัด</span>
+       <span class="d-inline-flex align-items-center gap-1"><span class="mc-mini-dot mc-dot-confirmed m-0"></span>จัดครบแล้ว</span>`
+    : `<span class="d-inline-flex align-items-center gap-1"><span class="mc-mini-dot mc-dot-normal m-0"></span>สตูดิโอ</span>
+       <span class="d-inline-flex align-items-center gap-1"><span class="mc-mini-dot mc-dot-field m-0"></span>ภาคสนาม</span>
+       <span class="d-inline-flex align-items-center gap-1"><span class="mc-mini-dot mc-dot-confirmed m-0"></span>ลงชื่อแล้ว</span>`;
+
+  return `
+    <div class="mc-mini-cal-card mb-2.5">
+      <div class="d-flex justify-content-between align-items-center mb-2.5">
+        <button type="button" class="btn btn-sm btn-light border rounded-3 px-2.5" onclick="${onStepMonthFn}(-1)">
+          <i class="bi bi-chevron-left"></i>
+        </button>
+        <div class="fw-bold text-dark">
+          ${escapeHtml(monthLabel)}
+          <span class="badge rounded-pill bg-primary bg-opacity-10 text-primary ms-1">${monthSlotsCount} รอบ</span>
+        </div>
+        <button type="button" class="btn btn-sm btn-light border rounded-3 px-2.5" onclick="${onStepMonthFn}(1)">
+          <i class="bi bi-chevron-right"></i>
+        </button>
+      </div>
+      <div class="mc-mini-dow-grid">
+        ${dows.map((w, i) => `<div class="${i === 0 ? 'text-danger' : (i === 6 ? 'text-primary' : '')}">${w}</div>`).join('')}
+      </div>
+      <div class="mc-mini-days-grid">${cellsHtml}</div>
+      <div class="d-flex justify-content-between align-items-center flex-wrap gap-2 mt-2.5 pt-2 border-top text-muted" style="font-size:0.73rem;">
+        <div class="d-flex align-items-center gap-3 flex-wrap">${legendHtml}</div>
+        <button type="button" class="btn btn-sm btn-link text-decoration-none p-0 fw-bold ${selectedDate === 'ALL' ? 'text-dark' : 'text-primary'}" onclick="${onPickDateFn}('ALL')">
+          ${selectedDate === 'ALL' ? 'กำลังดูทั้งเดือน' : `ดูทั้งเดือน (${slots.length})`}
+        </button>
+      </div>
+    </div>`;
+}
+
+function stepMcEventCalMonth(delta) {
+  const slots = (portalState.eventCampaign && portalState.eventCampaign.slots) || [];
+  const baseYm = portalState.eventCalMonth || ((slots[0] && slots[0].dateStr) ? slots[0].dateStr.slice(0, 7) : '2027-01');
+  const [y, m] = baseYm.split('-').map(Number);
+  const d = new Date(y, m - 1 + delta, 1);
+  portalState.eventCalMonth = `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}`;
+  renderMcPortal();
+}
+
+function selectMcEventDate(dStr) {
+  portalState.eventSelectedDate = (portalState.eventSelectedDate === dStr && dStr !== 'ALL') ? 'ALL' : dStr;
+  renderMcPortal();
+}
+
+function stepAdminRosterCalMonth(delta) {
+  const slots = (portalState.eventCampaign && portalState.eventCampaign.slots) || [];
+  const baseYm = portalState.adminRosterCalMonth || ((slots[0] && slots[0].dateStr) ? slots[0].dateStr.slice(0, 7) : '2027-01');
+  const [y, m] = baseYm.split('-').map(Number);
+  const d = new Date(y, m - 1 + delta, 1);
+  portalState.adminRosterCalMonth = `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}`;
+  renderEventRosterBody();
+}
+
+function selectAdminRosterDate(dStr) {
+  portalState.adminRosterSelectedDate = (portalState.adminRosterSelectedDate === dStr && dStr !== 'ALL') ? 'ALL' : dStr;
+  renderEventRosterBody();
+}
+
 function renderMcEventsTab(mcName) {
   const ev = portalState.eventCampaign;
   const allSlots = ev.slots || [];
@@ -1014,17 +1165,41 @@ function renderMcEventsTab(mcName) {
   const baseSlots = portalState.eventHideConfirmed ? openSlots : allSlots;
   const mySignedCount = openSlots.filter(s => (s.volunteers || []).includes(mcName)).length;
 
-  const weeksPresent = [...new Set(baseSlots.map(s => getSlotWeekCode(s.dateStr)))].sort();
   const actOptions = ['ถวายภัตตาหาร', 'เดินธรรมยาตรา', 'ตักบาตร', 'จุดประทีป', 'สังฆทาน'];
-  const filtered = baseSlots.filter(s => {
+  const calFilteredSlots = baseSlots.filter(s => {
     if (portalState.eventLocFilter !== 'ALL' && s.locType !== portalState.eventLocFilter) return false;
-    if (portalState.eventWeekFilter !== 'ALL' && getSlotWeekCode(s.dateStr) !== portalState.eventWeekFilter) return false;
     if (portalState.eventActFilter !== 'ALL' && !(s.session || '').includes(portalState.eventActFilter)) return false;
     return true;
   });
 
+  // Auto-pick first available date so MC immediately sees that day's slots cleanly under the mini calendar
+  if (!portalState.eventSelectedDate || (portalState.eventSelectedDate !== 'ALL' && !calFilteredSlots.some(s => s.dateStr === portalState.eventSelectedDate))) {
+    portalState.eventSelectedDate = calFilteredSlots.length > 0 ? calFilteredSlots[0].dateStr : 'ALL';
+  }
+  if (!portalState.eventCalMonth && calFilteredSlots.length > 0) {
+    portalState.eventCalMonth = calFilteredSlots[0].dateStr.slice(0, 7);
+  }
+
+  const miniCalHtml = renderEventMiniCalendarHtml({
+    slots: calFilteredSlots,
+    calMonth: portalState.eventCalMonth,
+    selectedDate: portalState.eventSelectedDate,
+    mode: 'mc',
+    mcName,
+    onStepMonthFn: 'stepMcEventCalMonth',
+    onPickDateFn: 'selectMcEventDate'
+  });
+
+  const filtered = portalState.eventSelectedDate === 'ALL'
+    ? calFilteredSlots
+    : calFilteredSlots.filter(s => s.dateStr === portalState.eventSelectedDate);
+
+  const selectedDayHeading = portalState.eventSelectedDate === 'ALL'
+    ? `งานทั้งหมดในเดือนนี้ (${filtered.length} รอบ)`
+    : `งานทั้งหมดของ${formatThaiFullDate(portalState.eventSelectedDate)} (${filtered.length} รอบ)`;
+
   const slotsHtml = filtered.length === 0
-    ? '<div class="bg-white rounded-4 border p-5 text-center text-muted small">ไม่มีรอบงานที่เปิดรับลงชื่อในหมวดนี้แล้ว</div>'
+    ? '<div class="bg-white rounded-4 border p-5 text-center text-muted small">ไม่มีรอบงานที่เปิดรับลงชื่อในวันที่/หมวดที่เลือก</div>'
     : filtered.map(s => {
         const isField = s.locType === 'field';
         const isSigned = (s.volunteers || []).includes(mcName);
@@ -1073,7 +1248,7 @@ function renderMcEventsTab(mcName) {
     </div>` : '';
 
   return `
-    <div class="bg-white rounded-4 border p-3.5 shadow-sm mb-3">
+    <div class="bg-white rounded-4 border p-3.5 shadow-sm mb-2.5">
       <div class="d-flex justify-content-between align-items-center gap-2 flex-wrap">
         <span class="badge rounded-pill bg-primary bg-opacity-10 text-primary">อีเวนต์พิเศษ</span>
         ${ev.deadline ? `<span class="small fw-bold text-danger">${escapeHtml(ev.deadline)}</span>` : ''}
@@ -1103,19 +1278,17 @@ function renderMcEventsTab(mcName) {
       </div>
     </div>
 
-    <div class="portal-chip-bar mb-2">
-      <button type="button" class="portal-filter-chip ${portalState.eventWeekFilter === 'ALL' ? 'active' : ''}" onclick="portalState.eventWeekFilter='ALL'; renderMcPortal();">ทั้งเดือน (${baseSlots.length})</button>
-      ${weeksPresent.map(w => `<button type="button" class="portal-filter-chip ${portalState.eventWeekFilter === w ? 'active' : ''}" onclick="portalState.eventWeekFilter='${w}'; renderMcPortal();">สัปดาห์ที่ ${w.slice(1)}</button>`).join('')}
-    </div>
-
-    <div class="portal-chip-bar mb-3">
+    <div class="portal-chip-bar mb-2.5">
       <button type="button" class="portal-filter-chip ${portalState.eventActFilter === 'ALL' ? 'active' : ''}" onclick="portalState.eventActFilter='ALL'; renderMcPortal();">ทุกกิจกรรม</button>
       ${actOptions.map(a => {
-        const cnt = baseSlots.filter(s => (portalState.eventLocFilter === 'ALL' || s.locType === portalState.eventLocFilter) && (portalState.eventWeekFilter === 'ALL' || getSlotWeekCode(s.dateStr) === portalState.eventWeekFilter) && (s.session || '').includes(a)).length;
+        const cnt = baseSlots.filter(s => (portalState.eventLocFilter === 'ALL' || s.locType === portalState.eventLocFilter) && (s.session || '').includes(a)).length;
         return `<button type="button" class="portal-filter-chip ${portalState.eventActFilter === a ? 'active' : ''}" onclick="portalState.eventActFilter=(portalState.eventActFilter==='${a}'?'ALL':'${a}'); renderMcPortal();">${a} (${cnt})</button>`;
       }).join('')}
     </div>
 
+    ${miniCalHtml}
+
+    <div class="small fw-bold text-secondary mb-2 px-1">${escapeHtml(selectedDayHeading)}</div>
     ${slotsHtml}`;
 }
 
@@ -1553,13 +1726,11 @@ function renderEventRosterBody() {
   const emptyCnt = slots.filter(s => !(s.volunteers || []).length && !(s.assigned || []).length).length;
   const waitCnt = slots.filter(s => (s.volunteers || []).length > 0 && !(s.assigned || []).length).length;
   const doneCnt = slots.filter(s => (s.assigned || []).length > 0).length;
-  const weeksPresent = [...new Set(slots.map(s => getSlotWeekCode(s.dateStr)))].sort();
   const actOptions = ['ถวายภัตตาหาร', 'เดินธรรมยาตรา', 'ตักบาตร', 'จุดประทีป', 'สังฆทาน'];
   const qText = portalState.adminRosterSearch.trim().toLowerCase();
 
-  const filtered = slots.filter(s => {
+  const calFiltered = slots.filter(s => {
     if (portalState.adminRosterLoc !== 'ALL' && s.locType !== portalState.adminRosterLoc) return false;
-    if (portalState.adminRosterWeek !== 'ALL' && getSlotWeekCode(s.dateStr) !== portalState.adminRosterWeek) return false;
     if (portalState.adminRosterAct !== 'ALL' && !(s.session || '').includes(portalState.adminRosterAct)) return false;
     if (portalState.adminRosterFilter === 'empty' && ((s.volunteers || []).length !== 0 || (s.assigned || []).length !== 0)) return false;
     if (portalState.adminRosterFilter === 'waiting' && !((s.volunteers || []).length > 0 && (s.assigned || []).length === 0)) return false;
@@ -1571,13 +1742,38 @@ function renderEventRosterBody() {
     return true;
   });
 
+  if (!portalState.adminRosterSelectedDate || (portalState.adminRosterSelectedDate !== 'ALL' && !calFiltered.some(s => s.dateStr === portalState.adminRosterSelectedDate))) {
+    portalState.adminRosterSelectedDate = (qText || calFiltered.length === 0) ? 'ALL' : calFiltered[0].dateStr;
+  }
+  if (!portalState.adminRosterCalMonth && calFiltered.length > 0) {
+    portalState.adminRosterCalMonth = calFiltered[0].dateStr.slice(0, 7);
+  }
+
+  const adminMiniCalHtml = renderEventMiniCalendarHtml({
+    slots: calFiltered,
+    calMonth: portalState.adminRosterCalMonth,
+    selectedDate: portalState.adminRosterSelectedDate,
+    mode: 'admin',
+    mcName: '',
+    onStepMonthFn: 'stepAdminRosterCalMonth',
+    onPickDateFn: 'selectAdminRosterDate'
+  });
+
+  const filtered = portalState.adminRosterSelectedDate === 'ALL'
+    ? calFiltered
+    : calFiltered.filter(s => s.dateStr === portalState.adminRosterSelectedDate);
+
+  const adminDayHeading = portalState.adminRosterSelectedDate === 'ALL'
+    ? `แสดงทุกรอบตามตัวกรอง (${filtered.length} รอบ)`
+    : `งานทั้งหมดของ${formatThaiFullDate(portalState.adminRosterSelectedDate)} (${filtered.length} รอบ)`;
+
   body.innerHTML = `
     <!-- Visibility Switch + Action Buttons -->
     <div class="bg-white rounded-4 border p-3 shadow-sm mb-3 d-flex justify-content-between align-items-center flex-wrap gap-2">
       <div>
         <div class="fw-bold text-dark">${escapeHtml(ev.name)}</div>
         <div class="small ${ev.visibleToMc ? 'text-success fw-semibold' : 'text-muted'}">
-          ${ev.visibleToMc ? '● กำลังเปิดให้พิธีกรเห็นแท็บ "อีเวนต์" บนมือถือ' : '○ ปิดซ่อนแท็บอีเวนต์อยู่ (ช่วงปกติ 11 เดือน)'}
+          ${ev.visibleToMc ? '● กำลังเปิดให้พิธีกรเห็นแท็บ "ลงคิวธรรมยาตรา ปีที่ 15" บนมือถือ' : '○ ปิดซ่อนแท็บอีเวนต์อยู่ (ช่วงปกติ 11 เดือน)'}
         </div>
       </div>
       <div class="d-flex align-items-center gap-2 flex-wrap">
@@ -1594,8 +1790,8 @@ function renderEventRosterBody() {
     </div>
 
     <!-- Search + Multi-Filters -->
-    <div class="mb-3 d-flex flex-column gap-2">
-      <input type="text" class="form-control form-control-modern bg-white" placeholder="🔍 ค้นหาชื่อพิธีกร หรือชื่อรอบ..." value="${escapeHtml(portalState.adminRosterSearch)}" oninput="portalState.adminRosterSearch=this.value; renderEventRosterBody();">
+    <div class="mb-2.5 d-flex flex-column gap-2">
+      <input type="text" class="form-control form-control-modern bg-white" placeholder="🔍 ค้นหาชื่อพิธีกร หรือชื่อกิจกรรม..." value="${escapeHtml(portalState.adminRosterSearch)}" oninput="portalState.adminRosterSearch=this.value; portalState.adminRosterSelectedDate='ALL'; renderEventRosterBody();">
       <div class="portal-chip-bar">
         ${[
           ['ALL', `ทั้งหมด (${slots.length})`],
@@ -1608,13 +1804,17 @@ function renderEventRosterBody() {
         <button type="button" class="portal-filter-chip ${portalState.adminRosterLoc === 'ALL' ? 'active' : ''}" onclick="portalState.adminRosterLoc='ALL'; renderEventRosterBody();">ทุกประเภท</button>
         <button type="button" class="portal-filter-chip ${portalState.adminRosterLoc === 'studio' ? 'active' : ''}" onclick="portalState.adminRosterLoc='studio'; renderEventRosterBody();">🎙️ สตูดิโอ</button>
         <button type="button" class="portal-filter-chip ${portalState.adminRosterLoc === 'field' ? 'active-amber' : ''}" onclick="portalState.adminRosterLoc='field'; renderEventRosterBody();">🚐 ภาคสนาม</button>
-        ${weeksPresent.map(w => `<button type="button" class="portal-filter-chip ${portalState.adminRosterWeek === w ? 'active' : ''}" onclick="portalState.adminRosterWeek=(portalState.adminRosterWeek==='${w}'?'ALL':'${w}'); renderEventRosterBody();">สัปดาห์ ${w.slice(1)}</button>`).join('')}
       </div>
       <div class="portal-chip-bar">
         <button type="button" class="portal-filter-chip ${portalState.adminRosterAct === 'ALL' ? 'active' : ''}" onclick="portalState.adminRosterAct='ALL'; renderEventRosterBody();">ทุกกิจกรรม</button>
         ${actOptions.map(a => `<button type="button" class="portal-filter-chip ${portalState.adminRosterAct === a ? 'active' : ''}" onclick="portalState.adminRosterAct=(portalState.adminRosterAct==='${a}'?'ALL':'${a}'); renderEventRosterBody();">${a}</button>`).join('')}
       </div>
     </div>
+
+    <!-- Mini Calendar Overview (Tap any date to view & assign that day's slots below) -->
+    ${adminMiniCalHtml}
+
+    <div class="small fw-bold text-secondary mb-2 px-1">${escapeHtml(adminDayHeading)}</div>
 
     <!-- Slots Board -->
     ${filtered.length === 0 ? '<div class="bg-white rounded-4 border p-5 text-center text-muted">ไม่พบรอบงานตามตัวกรอง</div>' : filtered.map(s => {
