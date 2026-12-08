@@ -586,6 +586,8 @@ async function callGasApi(action, params = {}) {
   const isPublicAuthAction = (
     action === 'loginWithEmail' ||
     action === 'loginMcWithPhone' ||
+    action === 'getPublicHostsForLogin' ||
+    action === 'loginMcWithHostBirth' ||
     action === 'loginWithMagicKey' ||
     action === 'getPublicHostsForRegister' ||
     action === 'registerMcUser'
@@ -663,9 +665,13 @@ function showLoginOverlay(errorMsg = '') {
     errBox.classList.add('d-none');
   }
 
+  if (typeof loadMcLoginHostDropdown === 'function') {
+    loadMcLoginHostDropdown();
+  }
+
   setTimeout(() => {
     const input = document.getElementById('loginEmailInput');
-    if (input) input.focus();
+    if (input && !document.getElementById('loginForm').classList.contains('d-none')) input.focus();
   }, 120);
 }
 
