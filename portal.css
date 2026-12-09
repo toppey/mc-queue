@@ -532,6 +532,67 @@
   border-color: #93c5fd !important;
 }
 
+/* Host Name Line & Tape Badge on Program Cards (Always Visible) */
+.prog-host-line {
+  display: flex;
+  align-items: center;
+  gap: 5px;
+  margin-top: 5px;
+  font-size: 0.76rem;
+  font-weight: 600;
+  color: #334155;
+  line-height: 1.25;
+}
+
+.prog-host-line i {
+  font-size: 0.74rem;
+  opacity: 0.72;
+  flex-shrink: 0;
+}
+
+.prog-host-line span {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.prog-host-line.prog-host-tape {
+  color: #0f766e;
+  font-weight: 700;
+}
+
+/* Main Calendar Mini-View Mode (Desktop & Mobile) */
+#captureArea.mini-cal-mode:not(.capture-mode) .calendar-header-row,
+#captureArea.mini-cal-mode:not(.capture-mode) #calendarGrid,
+#captureArea.mini-cal-mode:not(.capture-mode) #mobileAgendaList {
+  display: none !important;
+}
+
+#captureArea.capture-mode #mainMiniCalendarView {
+  display: none !important;
+}
+
+#mainMiniCalendarView {
+  max-width: 720px;
+  margin: 0 auto;
+}
+
+.mc-mini-cell.is-today-ring:not(.is-selected) {
+  border: 2px solid #2563eb !important;
+  color: #1d4ed8;
+  font-weight: 800;
+}
+
+.hub-action-pill.is-view-active {
+  background: #2563eb;
+  border-color: #2563eb;
+  color: #ffffff;
+}
+
+.hub-action-pill.is-view-active i {
+  color: #ffffff !important;
+}
+
 /* Fine Half-Step Spacing Utilities for Portal Cards */
 .mb-2\.5  { margin-bottom: 0.65rem !important; }
 .p-1\.5   { padding: 0.38rem !important; }
