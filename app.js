@@ -76,6 +76,10 @@ let isSubmittingHost = false;
 let toastTimer = null;
 let pendingConfirmCallback = null;
 let teamUsersCache = [];
+let mainCalViewMode = (function () {
+  try { return localStorage.getItem('mc_queue_cal_view_mode') === 'mini' ? 'mini' : 'default'; } catch (e) { return 'default'; }
+})();
+let mainMiniSelectedDate = '';
 
 // Modal & Cropper Instances
 let qaModal, queueDetailModal, moveDateModal, directoryModal, addHostModal, viewProfileModal, smartFinderModal;
@@ -1450,14 +1454,18 @@ function createProgramPillHtml(dateStr, it, itemKey, showAddSessionBtn = false) 
       </button>`
     : '';
 
-  // ข้อมูลเสริมสำหรับโหมด "เซฟรูป" (.capture-mode) เท่านั้น — ตอนดูหน้าจอจะซ่อนไว้ให้การ์ดเคลียร์ อ่านง่าย
+  // แสดงชื่อพิธีกรบนการ์ดรายการเสมอ (เฉพาะ "พิธีถวายภัตตาหารเป็นสังฆทาน" ถ้าไม่มีพิธีกรให้ขึ้น "เปิดเทป")
   const detailExportHtml = (detailLine && !isSpecial)
     ? `<div class="mt-1 opacity-75" style="font-size:0.74rem;">${escapeHtml(detailLine)}</div>`
     : '';
   const mcList = [it.host1, it.host2].filter(x => x && x !== '-' && x !== 'ไม่มีคิวพิธีกร').join(', ');
-  const hostExportHtml = mcList
-    ? `<div class="fw-semibold mt-1 text-dark" style="font-size:0.75rem;"><i class="bi bi-mic-fill me-1 opacity-50"></i>${escapeHtml(mcList)}</div>`
-    : (it.note ? `<div class="text-muted mt-1" style="font-size:0.73rem;"><i class="bi bi-collection-play me-1"></i>${escapeHtml(it.note)}</div>` : '');
+  const isFoodOfferingProg = (it.fullProgram || '').includes('ถวายภัตตาหาร');
+  let hostLineHtml = '';
+  if (mcList) {
+    hostLineHtml = `<div class="prog-host-line" title="${escapeHtml(mcList)}"><i class="bi bi-mic-fill"></i><span>${escapeHtml(mcList)}</span></div>`;
+  } else if (isFoodOfferingProg) {
+    hostLineHtml = '<div class="prog-host-line prog-host-tape"><i class="bi bi-collection-play-fill"></i><span>เปิดเทป</span></div>';
+  }
 
   const dragAttrs = canDrag
     ? `draggable="true" ondragstart="onQueueDragStart(event, '${escapeHtml(dateStr)}', '${escapeHtml(itemKey)}')" ondragend="onQueueDragEnd(event)" ontouchstart="onPillTouchStart(event, '${escapeHtml(dateStr)}', '${escapeHtml(itemKey)}')" ontouchmove="onPillTouchMove(event)" ontouchend="onPillTouchEnd(event)" ontouchcancel="cancelTouchDrag()"`
@@ -1473,9 +1481,9 @@ function createProgramPillHtml(dateStr, it, itemKey, showAddSessionBtn = false) 
           ${addSessionBtnHtml}
         </div>
       </div>
+      ${hostLineHtml}
       <div class="prog-export-meta">
         ${detailExportHtml}
-        ${hostExportHtml}
       </div>
     </div>
     ${liveClipHtml}
@@ -1606,16 +1614,165 @@ function renderGrid(year, month) {
   grid.innerHTML = gridChunks.join('');
   agenda.innerHTML = agendaChunks.join('');
 
+  applyMainCalendarViewUI(year, month);
+
   if (pendingHighlightDate) {
     const target = pendingHighlightDate;
     pendingHighlightDate = '';
     setTimeout(() => scrollToSpecificDate(target), 220);
-  } else {
+  } else if (mainCalViewMode !== 'mini') {
     const todayEl = document.getElementById('agenda_' + todayStr);
     if (todayEl && window.innerWidth <= 768) {
       setTimeout(() => todayEl.scrollIntoView({ behavior: 'smooth', block: 'center' }), 260);
     }
   }
+}
+
+function toggleMainCalendarViewMode() {
+  mainCalViewMode = (mainCalViewMode === 'mini') ? 'default' : 'mini';
+  try { localStorage.setItem('mc_queue_cal_view_mode', mainCalViewMode); } catch (e) {}
+  const pickerVal = document.getElementById('monthPicker').value;
+  if (pickerVal) {
+    const [y, m] = pickerVal.split('-').map(Number);
+    applyMainCalendarViewUI(y, m);
+  }
+}
+
+function selectMainMiniCalDate(dateStr) {
+  mainMiniSelectedDate = dateStr;
+  const pickerVal = document.getElementById('monthPicker').value;
+  if (pickerVal) {
+    const [y, m] = pickerVal.split('-').map(Number);
+    renderMainMiniCalendar(y, m);
+  }
+}
+
+function applyMainCalendarViewUI(year, month) {
+  const cap = document.getElementById('captureArea');
+  const miniBox = document.getElementById('mainMiniCalendarView');
+  const btn = document.getElementById('btnToggleMainCalView');
+  const lbl = document.getElementById('lblToggleMainCalView');
+  const isMini = (mainCalViewMode === 'mini');
+
+  if (cap) cap.classList.toggle('mini-cal-mode', isMini);
+  if (miniBox) miniBox.classList.toggle('d-none', !isMini);
+  if (btn) btn.classList.toggle('is-view-active', isMini);
+  if (lbl) lbl.innerText = isMini ? 'แบบเดิม' : 'ปฏิทินย่อ';
+
+  if (isMini) {
+    renderMainMiniCalendar(year, month);
+  }
+}
+
+function renderMainMiniCalendar(year, month) {
+  const miniBox = document.getElementById('mainMiniCalendarView');
+  if (!miniBox) return;
+  const ymPrefix = `${year}-${String(month).padStart(2, '0')}`;
+  const monthLabel = `${MONTHS_TH[month - 1]} ${year + 543}`;
+  const firstDow = new Date(year, month - 1, 1).getDay();
+  const daysInMonth = new Date(year, month, 0).getDate();
+  const now = new Date();
+  const todayStr = `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, '0')}-${String(now.getDate()).padStart(2, '0')}`;
+  const viewer = isViewerRole();
+
+  // เลือกวันเริ่มต้นอัตโนมัติ (วันนี้ถ้าอยู่ในเดือนนี้, ไม่งั้นวันแรกที่มีคิว, ไม่งั้นวันที่ 1)
+  if (!mainMiniSelectedDate || !mainMiniSelectedDate.startsWith(ymPrefix + '-')) {
+    if (todayStr.startsWith(ymPrefix + '-')) {
+      mainMiniSelectedDate = todayStr;
+    } else {
+      const firstWithQ = Object.keys(filteredMonthData).filter(k => k.startsWith(ymPrefix + '-')).sort()[0];
+      mainMiniSelectedDate = firstWithQ || `${ymPrefix}-01`;
+    }
+  }
+
+  let totalMonthQueues = 0;
+  for (const k in filteredMonthData) {
+    if (k.startsWith(ymPrefix + '-')) totalMonthQueues += (filteredMonthData[k] || []).length;
+  }
+
+  const dows = ['อา', 'จ', 'อ', 'พ', 'พฤ', 'ศ', 'ส'];
+  let cellsHtml = '';
+  for (let i = 0; i < firstDow; i++) cellsHtml += '<div></div>';
+  for (let d = 1; d <= daysInMonth; d++) {
+    const dStr = `${ymPrefix}-${String(d).padStart(2, '0')}`;
+    const dayItems = filteredMonthData[dStr] || [];
+    const hasQ = dayItems.length > 0;
+    const isSel = (dStr === mainMiniSelectedDate);
+    const isToday = (dStr === todayStr);
+    const wp = getThaiWanPhraInfo(dStr);
+
+    let cls = 'mc-mini-cell';
+    if (isSel) cls += ' is-selected';
+    else if (isToday) cls += ' is-today-ring';
+    if (hasQ) cls += ' has-queue';
+
+    const dots = [];
+    if (hasQ) dots.push('<span class="mc-mini-dot mc-dot-normal"></span>');
+    if (wp) dots.push('<span class="mc-mini-dot mc-dot-field"></span>');
+    const dotsHtml = `<span class="mc-mini-dots-row">${dots.join('')}</span>`;
+
+    cellsHtml += `<div class="${cls}" style="cursor:pointer;" onclick="selectMainMiniCalDate('${dStr}')"><span>${d}</span>${dotsHtml}</div>`;
+  }
+
+  // สร้างลิสต์การ์ดงานของวันที่เลือก
+  const selItems = [...(filteredMonthData[mainMiniSelectedDate] || [])].sort(
+    (a, b) => timeToMinutes(a.startTime || '09:00') - timeToMinutes(b.startTime || '09:00')
+  );
+  const lastSpecialIdxByEvent = {};
+  selItems.forEach((it, idx) => {
+    const meta = parseQueueDisplayMeta(it, mainMiniSelectedDate);
+    if (meta.isSpecial) lastSpecialIdxByEvent[meta.mainProgTitle] = idx;
+  });
+  const selPillsHtml = selItems.map((it, idx) => {
+    const key = `${mainMiniSelectedDate}_${idx}`;
+    renderedItemsLookup[key] = it;
+    const meta = parseQueueDisplayMeta(it, mainMiniSelectedDate);
+    const showAddSession = meta.isSpecial && lastSpecialIdxByEvent[meta.mainProgTitle] === idx;
+    return createProgramPillHtml(mainMiniSelectedDate, it, key, showAddSession);
+  }).join('');
+
+  const wpInfo = getThaiWanPhraInfo(mainMiniSelectedDate);
+  const wpBadge = wpInfo
+    ? `<span class="badge rounded-pill bg-warning bg-opacity-25 text-dark border border-warning ms-1">วันพระ (${escapeHtml(wpInfo.holiday || wpInfo.shortPhase)})</span>`
+    : '';
+
+  miniBox.innerHTML = `
+    <div class="mc-mini-cal-card mb-3">
+      <div class="d-flex justify-content-between align-items-center mb-2.5">
+        <button type="button" class="btn btn-sm btn-light border rounded-3 px-2.5" onclick="stepMonth(-1)">
+          <i class="bi bi-chevron-left"></i>
+        </button>
+        <div class="fw-bold text-dark">
+          ${escapeHtml(monthLabel)}
+          <span class="badge rounded-pill bg-primary bg-opacity-10 text-primary ms-1">${totalMonthQueues} คิว</span>
+        </div>
+        <button type="button" class="btn btn-sm btn-light border rounded-3 px-2.5" onclick="stepMonth(1)">
+          <i class="bi bi-chevron-right"></i>
+        </button>
+      </div>
+      <div class="mc-mini-dow-grid">
+        ${dows.map((w, i) => `<div class="${i === 0 ? 'text-danger' : (i === 6 ? 'text-primary' : '')}">${w}</div>`).join('')}
+      </div>
+      <div class="mc-mini-days-grid">${cellsHtml}</div>
+      <div class="d-flex justify-content-center align-items-center flex-wrap gap-3 mt-2.5 pt-2 border-top text-muted" style="font-size:0.73rem;">
+        <span class="d-inline-flex align-items-center gap-1"><span style="width:10px;height:10px;border-radius:3px;background:#2563eb;display:inline-block;"></span>วันที่เลือก</span>
+        <span class="d-inline-flex align-items-center gap-1"><span class="mc-mini-dot mc-dot-normal m-0"></span>มีคิวงาน</span>
+        <span class="d-inline-flex align-items-center gap-1"><span class="mc-mini-dot mc-dot-field m-0"></span>วันพระ</span>
+      </div>
+    </div>
+
+    <div class="bg-white rounded-4 border shadow-sm p-3">
+      <div class="d-flex justify-content-between align-items-center flex-wrap gap-2 mb-2.5 pb-2 border-bottom">
+        <div class="fw-bold text-dark small">
+          ${escapeHtml(formatThaiFullDate(mainMiniSelectedDate))}${wpBadge}
+        </div>
+        <div class="d-flex align-items-center gap-1.5">
+          ${selItems.length > 0 ? `<button type="button" class="btn btn-sm btn-light border py-1 px-2.5 small text-success fw-semibold" onclick="exportDailyText('${mainMiniSelectedDate}')"><i class="bi bi-clipboard me-1"></i>คัดลอกหมายงาน</button>` : ''}
+          ${viewer ? '' : `<button type="button" class="btn btn-sm btn-primary py-1 px-2.5 small fw-semibold" onclick="openAddQueueModal('${mainMiniSelectedDate}')"><i class="bi bi-plus-lg me-1"></i>เพิ่มคิว</button>`}
+        </div>
+      </div>
+      ${selPillsHtml || `<div class="text-center text-muted py-4 small">${viewer ? 'ไม่มีคิวงานในวันนี้' : 'ยังไม่มีคิวงานในวันนี้ — กดปุ่ม "+ เพิ่มคิว" ด้านบนได้เลยครับ'}</div>`}
+    </div>`;
 }
 
 // ============================================================================
@@ -1760,6 +1917,12 @@ function navigateToDate(dateStr) {
 }
 
 function scrollToSpecificDate(dateStr) {
+  if (mainCalViewMode === 'mini') {
+    selectMainMiniCalDate(dateStr);
+    const miniBox = document.getElementById('mainMiniCalendarView');
+    if (miniBox) miniBox.scrollIntoView({ behavior: 'smooth', block: 'start' });
+    return;
+  }
   const mobileEl = document.getElementById('agenda_' + dateStr);
   const targetEl = (mobileEl && window.innerWidth <= 768) ? mobileEl : document.getElementById('daycard_' + dateStr);
   if (targetEl) {
