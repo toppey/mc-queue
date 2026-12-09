@@ -2,7 +2,7 @@
 // MC Queue — Frontend Application (v2.0)
 // ============================================================================
 
-const GAS_API_URL = 'https://script.google.com/macros/s/AKfycbwkSEFE2h1W47njRJDjzLN5enTfIbWqneJoI42oiHTbSFT1J4wgoerfN2AXRA4mBPwDMw/exec';
+const GAS_API_URL = 'https://script.google.com/macros/s/AKfycbyztx_I2CR18LZc-wLs5thTSXDOsUJ0PikKyHWN7FYOG9iHIkeb9YtGEzpc6pKZ7K92tg/exec';
 
 const STORAGE_TOKEN_KEY = 'mc_queue_session_token_v2';
 const STORAGE_USER_KEY = 'mc_queue_session_user_v2';
