@@ -19,8 +19,8 @@
   <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.2/dist/css/bootstrap.min.css" rel="stylesheet">
   <link href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.1/font/bootstrap-icons.css" rel="stylesheet">
   <link href="https://cdnjs.cloudflare.com/ajax/libs/cropperjs/1.6.1/cropper.min.css" rel="stylesheet">
-  <link href="styles.css?v=39" rel="stylesheet">
-  <link href="portal.css?v=39" rel="stylesheet">
+  <link href="styles.css?v=41" rel="stylesheet">
+  <link href="portal.css?v=41" rel="stylesheet">
 
   <script src="https://cdnjs.cloudflare.com/ajax/libs/html2canvas/1.4.1/html2canvas.min.js"></script>
   <script src="https://cdnjs.cloudflare.com/ajax/libs/cropperjs/1.6.1/cropper.min.js"></script>
@@ -291,6 +291,10 @@
           <i class="bi bi-eye-fill text-secondary"></i>
           <span>มุมมองพิธีกร</span>
         </button>
+        <button type="button" id="btnToggleMainCalView" class="hub-action-pill" onclick="toggleMainCalendarViewMode()" title="สลับมุมมองตารางแบบเดิม / ปฏิทินย่อ">
+          <i class="bi bi-calendar3 text-primary"></i>
+          <span id="lblToggleMainCalView">ปฏิทินย่อ</span>
+        </button>
       </div>
 
       <!-- Interactive Legend Filter Bar -->
@@ -352,6 +356,7 @@
         </div>
         <div id="calendarGrid" class="calendar-grid"></div>
         <div id="mobileAgendaList" class="mobile-agenda-list"></div>
+        <div id="mainMiniCalendarView" class="d-none"></div>
       </div>
     </div>
 
@@ -1596,7 +1601,7 @@
 </div>
 
 <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.2/dist/js/bootstrap.bundle.min.js"></script>
-<script src="app.js?v=40"></script>
-<script src="portal.js?v=40"></script>
+<script src="app.js?v=41"></script>
+<script src="portal.js?v=41"></script>
 </body>
 </html>
