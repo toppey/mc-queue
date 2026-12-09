@@ -272,10 +272,9 @@
     <div class="scroll-content-area">
       <!-- Studio Hub Quick Bar (Admin / Editor — Concise Mobile-Friendly Pills) -->
       <div id="studioHubBar" class="studio-hub-bar no-print d-none">
-        <button type="button" class="hub-action-pill" onclick="openConfirmTrackerModal()">
-          <i class="bi bi-check2-square text-success"></i>
-          <span>ยืนยันคิว</span>
-          <span id="hubConfirmCountBadge" class="hub-notif-num bg-danger text-white d-none">0</span>
+        <button type="button" id="btnToggleMainCalView" class="hub-action-pill" onclick="toggleMainCalendarViewMode()" title="สลับมุมมองวาระงาน / มุมมองปฏิทินย่อ">
+          <i class="bi bi-calendar3 text-primary"></i>
+          <span id="lblToggleMainCalView">มุมมองปฏิทินย่อ</span>
         </button>
         <button type="button" class="hub-action-pill" onclick="openEventRosterModal()">
           <i class="bi bi-calendar-range text-primary"></i>
@@ -290,10 +289,6 @@
         <button type="button" class="hub-action-pill" onclick="togglePreviewMcMode(true)">
           <i class="bi bi-eye-fill text-secondary"></i>
           <span>มุมมองพิธีกร</span>
-        </button>
-        <button type="button" id="btnToggleMainCalView" class="hub-action-pill" onclick="toggleMainCalendarViewMode()" title="สลับมุมมองตารางแบบเดิม / ปฏิทินย่อ">
-          <i class="bi bi-calendar3 text-primary"></i>
-          <span id="lblToggleMainCalView">ปฏิทินย่อ</span>
         </button>
       </div>
 
@@ -1601,7 +1596,7 @@
 </div>
 
 <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.2/dist/js/bootstrap.bundle.min.js"></script>
-<script src="app.js?v=41"></script>
-<script src="portal.js?v=41"></script>
+<script src="app.js?v=42"></script>
+<script src="portal.js?v=42"></script>
 </body>
 </html>
