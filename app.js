@@ -1657,7 +1657,7 @@ function applyMainCalendarViewUI(year, month) {
   if (cap) cap.classList.toggle('mini-cal-mode', isMini);
   if (miniBox) miniBox.classList.toggle('d-none', !isMini);
   if (btn) btn.classList.toggle('is-view-active', isMini);
-  if (lbl) lbl.innerText = isMini ? 'แบบเดิม' : 'ปฏิทินย่อ';
+  if (lbl) lbl.innerText = isMini ? 'มุมมองวาระงาน' : 'มุมมองปฏิทินย่อ';
 
   if (isMini) {
     renderMainMiniCalendar(year, month);
